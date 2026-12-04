@@ -7,6 +7,7 @@ import { useBusinessClock } from "../../layout/business-clock";
 import { BATCH_STATUS_LABELS_VI } from "../../lib/labels-vi";
 import { AddBatchInputPanel } from "./add-batch-input-panel";
 import { FinishBatchPanel } from "./finish-batch-panel";
+import { PrintForm2Button } from "./print-form-2-button";
 
 type Panel = "input" | "finish" | null;
 
@@ -38,6 +39,7 @@ export function BatchCard(props: { batch: Batch; dishes: Dish[]; finishedBatches
           <>Dự kiến {batch.portions_planned} suất.</>
         )}
       </p>
+      {batch.status === "finished" && <PrintForm2Button batch={batch} />}
       {cooking && props.canCook && (
         <div className="mt-3 space-y-3">
           <div className="flex flex-wrap gap-3">
