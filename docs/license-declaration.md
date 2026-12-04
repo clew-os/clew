@@ -15,7 +15,7 @@ only the one matching the machine. All of them are checked against the allow-lis
 
 | Module | Version | Kind | Scope | License (SPDX) | OSI |
 |---|---|---|---|---|---|
-| Noto Sans | 2022 | font | reference (not in repo) | OFL-1.1 | yes |
+| Noto Sans | 2022 | font | bundled in repo (services/api/app/pdf_forms/fonts/) | OFL-1.1 | yes |
 | Qwen3-4B weights (optional) | qwen3:4b | model | reference (not in repo) | Apache-2.0 | yes |
 | @babel/code-frame | 7.29.7 | npm | dev (build only) | MIT | yes |
 | @babel/helper-validator-identifier | 7.29.7 | npm | dev (build only) | MIT | yes |
@@ -250,7 +250,7 @@ only the one matching the machine. All of them are checked against the allow-lis
 | pycparser | 3.1 | python | runtime | BSD-3-Clause | yes |
 | pydantic | 2.14.0 | python | runtime | MIT | yes |
 | pydantic-settings | 2.15.0 | python | runtime | MIT | yes |
-| pydantic_core | 2.50.0 | python | dev | MIT | yes |
+| pydantic_core | 2.50.0 | python | runtime | MIT | yes |
 | Pygments | 2.21.0 | python | dev | BSD-2-Clause | yes |
 | Pygments | 2.21.0 | python | runtime | BSD-2-Clause | yes |
 | PyJWT | 2.15.1 | python | runtime | MIT | yes |
@@ -270,9 +270,9 @@ only the one matching the machine. All of them are checked against the allow-lis
 | starlette | 1.7.0 | python | runtime | BSD-3-Clause | yes |
 | typer | 0.27.3 | python | runtime | MIT | yes |
 | typing-inspection | 0.4.4 | python | runtime | MIT | yes |
-| typing_extensions | 4.16.0 | python | dev | PSF-2.0 | yes |
-| typing_extensions | 4.16.0 | python | dev | PSF-2.0 | yes |
-| typing_extensions | 4.16.0 | python | dev | PSF-2.0 | yes |
+| typing_extensions | 4.16.0 | python | runtime | PSF-2.0 | yes |
+| typing_extensions | 4.16.0 | python | runtime | PSF-2.0 | yes |
+| typing_extensions | 4.16.0 | python | runtime | PSF-2.0 | yes |
 | urllib3 | 2.8.0 | python | runtime | MIT | yes |
 | uvicorn | 0.54.0 | python | runtime | BSD-3-Clause | yes |
 | Apache APISIX | 3.19.0 | service | reference (not in repo) | Apache-2.0 | yes |

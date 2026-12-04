@@ -66,7 +66,17 @@ REFERENCE = [
     ("nginx", "1.29", "service", "BSD-2-Clause", "https://nginx.org/"),
     ("Ollama (optional)", "latest", "service", "MIT", "https://github.com/ollama/ollama"),
     ("Qwen3-4B weights (optional)", "qwen3:4b", "model", "Apache-2.0", "https://huggingface.co/Qwen/Qwen3-4B"),
-    ("Noto Sans", "2022", "font", "OFL-1.1", "https://github.com/notofonts/latin-greek-cyrillic"),
+]
+# Third-party files committed in this repository (not packages): (module, version, kind, path, license, url).
+BUNDLED = [
+    (
+        "Noto Sans",
+        "2022",
+        "font",
+        "services/api/app/pdf_forms/fonts/",
+        "OFL-1.1",
+        "https://github.com/notofonts/latin-greek-cyrillic",
+    ),
 ]
 
 
@@ -95,7 +105,7 @@ def python_rows(project: str, payload: list[dict], runtime: set[str]) -> list[di
             "module": p["Name"],
             "version": p["Version"],
             "kind": "python",
-            "scope": "runtime" if p["Name"].lower() in runtime else "dev",
+            "scope": "runtime" if re.sub(r"[-_.]+", "-", p["Name"]).lower() in runtime else "dev",
             "license": spdx(p["License"]),
             "source": p.get("URL") or f"https://pypi.org/project/{p['Name']}/",
             "where": project,
@@ -150,6 +160,18 @@ def main(python_dir: Path) -> int:
             "where": "runtime",
         }
         for m, v, k, lic, url in REFERENCE
+    ]
+    rows += [
+        {
+            "module": m,
+            "version": v,
+            "kind": k,
+            "scope": f"bundled in repo ({path})",
+            "license": lic,
+            "source": url,
+            "where": "api",
+        }
+        for m, v, k, path, lic, url in BUNDLED
     ]
     rows.sort(key=lambda r: (r["kind"], r["module"].lower()))
     for row in rows:

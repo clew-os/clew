@@ -1,5 +1,5 @@
 module,version,kind,scope,license,osi,source,where
-Noto Sans,2022,font,reference (not in repo),OFL-1.1,yes,https://github.com/notofonts/latin-greek-cyrillic,runtime
+Noto Sans,2022,font,bundled in repo (services/api/app/pdf_forms/fonts/),OFL-1.1,yes,https://github.com/notofonts/latin-greek-cyrillic,api
 Qwen3-4B weights (optional),qwen3:4b,model,reference (not in repo),Apache-2.0,yes,https://huggingface.co/Qwen/Qwen3-4B,runtime
 @babel/code-frame,7.29.7,npm,dev (build only),MIT,yes,https://www.npmjs.com/package/@babel/code-frame,apps/web
 @babel/helper-validator-identifier,7.29.7,npm,dev (build only),MIT,yes,https://www.npmjs.com/package/@babel/helper-validator-identifier,apps/web
@@ -234,7 +234,7 @@ psycopg-binary,3.3.6,python,runtime,LGPL-3.0-only,yes,https://psycopg.org/,api
 pycparser,3.1,python,runtime,BSD-3-Clause,yes,https://github.com/eliben/pycparser,api
 pydantic,2.14.0,python,runtime,MIT,yes,https://github.com/pydantic/pydantic,api
 pydantic-settings,2.15.0,python,runtime,MIT,yes,https://github.com/pydantic/pydantic-settings,api
-pydantic_core,2.50.0,python,dev,MIT,yes,https://github.com/pydantic,api
+pydantic_core,2.50.0,python,runtime,MIT,yes,https://github.com/pydantic,api
 Pygments,2.21.0,python,dev,BSD-2-Clause,yes,https://pygments.org,api
 Pygments,2.21.0,python,runtime,BSD-2-Clause,yes,https://pygments.org,cli
 PyJWT,2.15.1,python,runtime,MIT,yes,https://github.com/jpadilla/pyjwt,api
@@ -254,9 +254,9 @@ SQLAlchemy,2.1.4,python,runtime,MIT,yes,https://www.sqlalchemy.org,api
 starlette,1.7.0,python,runtime,BSD-3-Clause,yes,https://github.com/Kludex/starlette,api
 typer,0.27.3,python,runtime,MIT,yes,https://github.com/fastapi/typer,cli
 typing-inspection,0.4.4,python,runtime,MIT,yes,https://github.com/pydantic/typing-inspection,api
-typing_extensions,4.16.0,python,dev,PSF-2.0,yes,https://github.com/python/typing_extensions,api
-typing_extensions,4.16.0,python,dev,PSF-2.0,yes,https://github.com/python/typing_extensions,cli
-typing_extensions,4.16.0,python,dev,PSF-2.0,yes,https://github.com/python/typing_extensions,sensor-simulator
+typing_extensions,4.16.0,python,runtime,PSF-2.0,yes,https://github.com/python/typing_extensions,api
+typing_extensions,4.16.0,python,runtime,PSF-2.0,yes,https://github.com/python/typing_extensions,cli
+typing_extensions,4.16.0,python,runtime,PSF-2.0,yes,https://github.com/python/typing_extensions,sensor-simulator
 urllib3,2.8.0,python,runtime,MIT,yes,https://github.com/urllib3/urllib3/blob/main/CHANGES.rst,api
 uvicorn,0.54.0,python,runtime,BSD-3-Clause,yes,https://uvicorn.dev/,api
 Apache APISIX,3.19.0,service,reference (not in repo),Apache-2.0,yes,https://github.com/apache/apisix,runtime
