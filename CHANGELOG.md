@@ -11,7 +11,15 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-04
+
+Contest submission release (OLP PMNM 2026, DX-OS Open-Core).
+
 ### Added
+- README: how Clew answers the contest (tier 1, admin UI, space [P] Process, open source)
+  and which of the organisers' design principles it builds.
+- Cooking screen: "Tải Mẫu 2 (PDF)" on every finished batch (the cooking record with the
+  audit anchor in its footer).
 - Held shipments are never released: QA records their disposal with a reason
   (`POST /api/v1/shipments/{shipment_id}/dispose`, status `disposed`, audited, migration 0006).
   Food held by an incident is past the 120-minute hold limit by the time the incident closes.
@@ -29,6 +37,15 @@ and the project uses [Semantic Versioning](https://semver.org/).
   or alert has passed, so a contained incident or an acknowledged alert is no longer escalated
   to the director. The reconciler no longer races the start event into a second process.
 - `scripts/make-release.sh` no longer drops the last line of the oldest CHANGELOG section from the release notes.
+- Finishing a batch without inputs (`P2_MISSING_INPUTS`) and approving one's own close request
+  (`P5_SAME_PERSON`) are now logged like every other poka-yoke block; a batch with no inputs
+  and a low core temperature reports both violations at once.
+- License declaration: the Noto Sans fonts are declared as bundled in the repository
+  (`services/api/app/pdf_forms/fonts/`); the inventory pins pip-licenses 5.5.5 because our
+  parser does not read the 6.x output format, and Python packages whose names use `_` or `.`
+  are now matched to the runtime list (`typing_extensions`, `pydantic_core` are runtime).
+- Docs: the Keycloak admin console wording (only the account console is disabled at build
+  time) and how a new school is added (Keycloak organization plus master data).
 
 ## [0.9.0] - 2026-11-22
 
@@ -53,7 +70,8 @@ First tagged release: feature complete for the contest scope.
   gateway routes (plugin names only). Admin retries are written to the audit chain.
 - Repository skeleton: Apache-2.0, REUSE metadata, AUTHORS, CI (ruff, reuse lint, gitleaks, unit tests).
 - `make init` generates local secrets into `.env`; compose refuses to start without it.
-- Keycloak 26.8 (official image) with admin/account consoles disabled at build time.
+- Keycloak 26.8 (official image) with the account console disabled at build time; the admin
+  console is served only on the admin plane (tier-1 admin plane entry above).
 - Realm `clew`: roles, clients (web PKCE, CLI device flow, sensor client credentials), customer organizations.
 - APISIX standalone gateway: `/auth` allowlist, `/api` JWT verification (JWKS), per-token rate limits.
 - API: JWT re-verification, `GET /api/v1/whoami`.
