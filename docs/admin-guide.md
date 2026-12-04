@@ -80,9 +80,24 @@ queue. Every retry is written to the audit chain with the admin's name.
 error. Retry puts the event back for the worker; it is also audited. Handlers
 are idempotent, so a retry never starts a second process for the same incident.
 
-**A new school becomes a customer.** In the Keycloak console: Organizations →
-Create (alias, e.g. `truong-d`) → Members → add the school's staff accounts,
-each with the realm role `customer_staff`. The portal scopes data by that alias.
+**A new school becomes a customer.** Two places, joined by the organization alias:
+
+1. Keycloak console: Organizations → Create (alias, e.g. `truong-d`) → Members →
+   add the school's staff accounts, each with the realm role `customer_staff`
+   (if the form asks for a domain, any unique value such as `truong-d.clew.test`).
+   The portal scopes data by that alias.
+2. Clew master data (demo scale in this release): declare the customer, its profile
+   (answer deadline, meal slots, portions) and its one delivery point in
+   `services/api/app/seed/master-data.yaml` with the same alias, then rebuild the
+   image and load only the master data (an upsert keyed by business code):
+
+   ```bash
+   docker compose run --rm --build seed python -m app.seed --scenario ""
+   ```
+
+   The loader also re-anchors the DEMO supplier certificate dates to today. There
+   is no admin screen for master data yet; the master-data API is read-only in this
+   release (roadmap).
 
 **Backup and restore (demo scale).**
 

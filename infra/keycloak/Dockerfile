@@ -6,8 +6,10 @@
 # count toward the project's source licence, so the UBI base layer is fine.
 FROM quay.io/keycloak/keycloak:26.8.0 AS build
 # Build-time options are baked in so the runtime can use `start --optimized`.
-# Admin console (`admin`) and account console (`account`) are disabled;
-# the admin REST API (`admin-api`) stays on for the one-shot kc-bootstrap.
+# The account console (`account`) is disabled. The admin console stays on but is
+# reachable only on the admin plane (gateway listener 127.0.0.1:9081, realm clew);
+# the admin REST API (`admin-api`) also serves the one-shot kc-bootstrap. The test-only
+# dev-ports override also publishes Keycloak itself on 127.0.0.1:8080.
 RUN /opt/keycloak/bin/kc.sh build \
       --db=postgres \
       --health-enabled=true \

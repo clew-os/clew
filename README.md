@@ -24,6 +24,26 @@ at **every** delivery point within a second.
   SeaweedFS (data), Flowable (workflow). One web app, a CLI and a sensor
   simulator all use the same API through the gateway.
 
+## How Clew answers the contest (OLP PMNM 2026, DX-OS Open-Core)
+
+| Requirement | In Clew |
+|---|---|
+| Tier 1: headless core with SSO, API gateway, structured + unstructured data, workflow | Keycloak, Apache APISIX, PostgreSQL + SeaweedFS, Flowable REST, started with `make init` and one `docker compose up` |
+| Tier 1: admin UI for system admins | Admin plane: Keycloak admin console, core admin page `/admin`, SeaweedFS UIs for maintenance ([admin-guide.md](docs/admin-guide.md)) |
+| Tier 2: at least one app with a UI in one H-P-D-I space | Space **[P] Process**: receiving, cooking, sampling, dispatch and incident recall run as automated flows with **poka-yoke** barriers, so a wrong step cannot be done. Web app (`/ops`, `/portal`), CLI |
+| Open source | Apache-2.0, REUSE compliant, every dependency declared with an OSI license ([license-declaration.md](docs/license-declaration.md)) |
+
+Design principles (guidance from the organisers; we built the ones this problem needs):
+
+- **(ii) IT/OT:** the sensor simulator (OT) reports fridge temperatures; consecutive
+  out-of-band readings open a `cold-chain-alert` process for QA (IT).
+- **(iii) Data governance:** one lineage graph from supplier to delivery point,
+  a tamper-evident audit hash chain, and every poka-yoke block logged with its rule.
+- **(iv) Zero trust + GitOps:** the JWT is verified at the gateway and again in the
+  API, routes deny by default, uploads are checked by content; gateway routes, realm
+  and workflows live in Git, and containers restart automatically when they stop.
+- **(i) Hot/cold data:** not built (one PostgreSQL database is enough at this scale); roadmap.
+
 All data in this repository is **synthetic** (names tagged DEMO).
 
 ## Quick start

@@ -22,7 +22,8 @@ phone for `/portal`. For a short escalation timer start the stack with
 3. **Samples** as `qa-lan`: store 90 g → blocked; 150 g → sealed with a QR code
    and a countdown that cannot be cut short.
 4. **Dispatch**: the shipment shows what is missing (Mẫu 3, sample); record the
-   check → the truck can leave. Print Mẫu 2 as PDF.
+   check → the truck can leave. On the cooking screen a finished batch has
+   "Tải Mẫu 2 (PDF)": the cooking record with the audit anchor in its footer.
 
 ## 2. Incident: from three complaints to every school in seconds (≈5 min)
 
@@ -60,4 +61,5 @@ phone for `/portal`. For a short escalation timer start the stack with
 
 ## 4. Close (≈1 min)
 
-Roadmap: health-authority adapter, parents' view, EPCIS/FSMA export.
+Roadmap: health-authority adapter, parents' view, EPCIS/FSMA export, master-data admin
+screens, hot/cold data split (lakehouse for history and reports).
