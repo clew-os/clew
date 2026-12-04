@@ -7,8 +7,10 @@ import uuid
 
 import httpx
 import pytest
+from sqlalchemy import func, select
 
 from app.core.business_time import service_date
+from app.models.rules import PokaYokeEvent
 from tests.integration.gateway_tokens import GATEWAY, auth, user_token
 
 pytestmark = pytest.mark.integration
@@ -90,6 +92,36 @@ def test_roles_are_enforced_per_step(master):
     }
     assert call("POST", "/batches", "driver-tuan", json=body).status_code == 403
     assert call("POST", "/receivings", "chef-hung", json={}).status_code == 403
+
+
+def test_finishing_a_batch_without_inputs_is_a_logged_p2_block(master, app_session):
+    batch = ok(
+        call(
+            "POST",
+            "/batches",
+            "chef-hung",
+            json={
+                "dish_id": master["d"]["GA-RANG"]["id"],
+                "service_date": str(service_date()),
+                "meal_slot": "dinner",
+                "portions_planned": 10,
+            },
+        ),
+        201,
+    )
+    blocked(
+        call(
+            "POST", f"/batches/{batch['id']}/finish", "chef-hung", json={"core_temp_c": "82", "portions_produced": 10}
+        ),
+        "P2",
+        "P2_MISSING_INPUTS",
+    )
+    logged = app_session.scalar(
+        select(func.count())
+        .select_from(PokaYokeEvent)
+        .where(PokaYokeEvent.reason_code == "P2_MISSING_INPUTS", PokaYokeEvent.entity_id == batch["id"])
+    )
+    assert logged == 1
 
 
 def test_full_slice_receive_cook_sample_check_dispatch(master, document_id):

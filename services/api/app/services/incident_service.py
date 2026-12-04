@@ -20,9 +20,11 @@ from app.core.principal import Principal
 from app.core.reason_codes import ReasonCode
 from app.models.enums import CloseRequestStatus, ComplaintStatus, IncidentStatus
 from app.models.incident import Complaint, Incident, IncidentCloseRequest, IncidentComplaint
+from app.rules.rule_result import RuleResult
 from app.schemas.incident import ConfirmSuspectsIn, IncidentIn
 from app.services import lock_service
 from app.services.lineage_query import NodeRef
+from app.services.poka_yoke_logger import enforce
 
 
 def _require_open(incident: Incident) -> None:
@@ -102,8 +104,10 @@ def approve_close(session: Session, principal: Principal, request_id: uuid.UUID)
     request = get_or_404(session, IncidentCloseRequest, request_id, "close request", for_update=True)
     if request.status != CloseRequestStatus.PENDING:
         raise AppError(409, ReasonCode.CONFLICT, f"Close request is {request.status}")
-    if request.requested_by == principal.username:
-        raise AppError(422, ReasonCode.P5_SAME_PERSON, "Requester and approver must be different people", rule="P5")
+    if request.requested_by == principal.username:  # four-eyes: a logged Poka-yoke block like P1-P4
+        same_person = RuleResult()
+        same_person.block("P5", ReasonCode.P5_SAME_PERSON, requested_by=request.requested_by)
+        enforce(session, same_person, principal, "close_request", request.id)
     incident = get_or_404(session, Incident, request.incident_id, "incident", for_update=True)
     _require_open(incident)
     released = lock_service.release_for_incident(session, incident.id, principal.username)

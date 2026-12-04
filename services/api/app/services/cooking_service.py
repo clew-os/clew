@@ -18,6 +18,7 @@ from app.models.enums import BatchStatus, LotStatus
 from app.models.kitchen_and_customers import Kitchen
 from app.models.supplier_and_lots import Ingredient, IngredientLot
 from app.rules.cooking_rules import FinishSnapshot, check_finish
+from app.rules.rule_result import RuleResult
 from app.rules.thresholds import load_thresholds
 from app.schemas.kitchen_operations import BatchFinishIn, BatchIn, BatchInputIn
 from app.services import lock_guard
@@ -102,14 +103,13 @@ def finish_batch(session: Session, principal: Principal, batch_id: uuid.UUID, re
     if batch.status != BatchStatus.COOKING:
         raise _conflict("Batch is not cooking")
     has_inputs = session.scalar(select(BatchInput.id).where(BatchInput.batch_id == batch.id).limit(1))
-    if has_inputs is None:
-        raise AppError(
-            422, ReasonCode.P2_MISSING_INPUTS, "Record the inputs before finishing (traceability)", rule="P2"
-        )
     lock_guard.assert_batch_not_locked(session, principal, batch)
     now = utcnow()
-    result = check_finish(
-        FinishSnapshot(batch.batch_code, batch.started_at, now, req.core_temp_c), load_thresholds(session)
+    result = RuleResult()
+    if has_inputs is None:  # traceability: a batch without inputs cannot be traced back to lots
+        result.block("P2", ReasonCode.P2_MISSING_INPUTS, batch=batch.batch_code)
+    result.extend(
+        check_finish(FinishSnapshot(batch.batch_code, batch.started_at, now, req.core_temp_c), load_thresholds(session))
     )
     enforce(session, result, principal, "batch", batch.id, {"core_temp_c": str(req.core_temp_c)})
 
