@@ -21,6 +21,10 @@ Administration of the core is described in [admin-guide.md](admin-guide.md).
 
 - Docker Engine with Compose v2 and BuildKit (Docker Desktop, or Colima on
   Apple Silicon: `colima start --cpu 4 --memory 6`).
+- With Colima, clone the repository inside your home directory: Colima shares only
+  `$HOME` with its VM by default, and the stack bind-mounts files from the checkout
+  (Postgres init scripts, gateway config). A checkout under `/tmp` starts with empty
+  mounts and fails with "password authentication failed".
 - GNU Make, Bash, `curl`, `jq`. For the CLI and tests: [uv](https://docs.astral.sh/uv/).
 - Compose memory limits (`mem_limit` in `compose.yaml`) add up to about 3.6 GB.
   `scripts/measure-ram.sh` samples real usage during a rehearsal.

@@ -44,7 +44,8 @@ Contest submission release (OLP PMNM 2026, DX-OS Open-Core).
   (`services/api/app/pdf_forms/fonts/`); the inventory pins pip-licenses 5.5.5 because our
   parser does not read the 6.x output format, and Python packages whose names use `_` or `.`
   are now matched to the runtime list (`typing_extensions`, `pydantic_core` are runtime).
-- Docs: the Keycloak admin console wording (only the account console is disabled at build
+- Docs: with Colima, clone inside the home directory (the only folder shared with its VM);
+  the Keycloak admin console wording (only the account console is disabled at build
   time) and how a new school is added (Keycloak organization plus master data).
 
 ## [0.9.0] - 2026-11-22

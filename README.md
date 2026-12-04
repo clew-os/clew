@@ -48,8 +48,9 @@ All data in this repository is **synthetic** (names tagged DEMO).
 
 ## Quick start
 
-Requirements: Docker with Compose v2 (on Apple Silicon: Colima with ≥6 GB),
-GNU Make, Bash, curl, jq.
+Requirements: Docker with Compose v2 (on Apple Silicon: Colima with ≥6 GB; clone
+the repository inside your home directory, the only folder Colima shares with its VM
+by default), GNU Make, Bash, curl, jq.
 
 ```bash
 make init                   # writes .env with random secrets (never committed)
