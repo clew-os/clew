@@ -25,7 +25,7 @@ export const BATCH_STATUS_LABELS_VI: Readonly<Record<string, string>> = {
 export const SHIPMENT_STATUS_LABELS_VI: Readonly<Record<string, string>> = {
   planned: "Đã lên kế hoạch",
   ready: "Sẵn sàng",
-  held: "Bị giữ",
+  held: "Đang bị giữ",
   dispatched: "Đã xuất xe",
   delivered: "Đã giao",
   disposed: "Đã hủy",

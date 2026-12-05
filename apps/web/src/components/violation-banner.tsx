@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: The Clew Authors
 // SPDX-License-Identifier: Apache-2.0
-import { ApiError, type PokaYokeFinding, describeFindingVi, messageForCode } from "@clew/api-client";
+import { ApiError, type PokaYokeFinding, describeFindingVi, messageForCode, ruleLabelVi } from "@clew/api-client";
 import { Badge } from "./ui-primitives";
 
 interface ViolationBannerProps {
@@ -43,7 +43,7 @@ function GenericError({ error }: { error: unknown }) {
     <div role="alert" className="rounded-xl border-2 border-red-600 bg-red-50 p-4 text-red-900">
       <h3 className="text-xl font-bold">{api?.rule ? "Bị chặn - không được tiếp tục" : "Không thực hiện được"}</h3>
       <p className="mt-1 flex flex-wrap items-center gap-2 text-lg">
-        {api?.rule && <Badge tone="red">{api.rule}</Badge>}
+        {api?.rule && <Badge tone="red">{ruleLabelVi(api.rule)}</Badge>}
         <span>{api ? messageForCode(api.code) : messageForCode("")}</span>
       </p>
       {fields && fields.length > 0 && <p className="mt-1 text-base">Ô cần kiểm tra: {fields.join(", ")}</p>}

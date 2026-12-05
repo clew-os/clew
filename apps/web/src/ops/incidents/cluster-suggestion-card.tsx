@@ -24,11 +24,11 @@ export function ClusterSuggestionCard({ suggestion, complaints }: { suggestion: 
           Mẻ <span className="font-mono">{suggestion.batch_code}</span> - {suggestion.dish}
         </>
       }
-      actions={<Badge tone="yellow">Gợi ý - QA xác nhận</Badge>}
+      actions={<Badge tone="yellow">Gợi ý - chờ QA xác nhận</Badge>}
     >
       <p className="text-lg">
         <strong>{suggestion.n_complaints}</strong> phản ánh từ <strong>{suggestion.n_points}</strong> điểm giao khác nhau cùng liên quan đến mẻ này.
-        {lots.length > 0 && <> Nguyên liệu phía trước: {lots.map((l) => l.label).join("; ")}.</>}
+        {lots.length > 0 && <> Nguyên liệu đã dùng: {lots.map((l) => l.label).join("; ")}.</>}
       </p>
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <Link

@@ -44,9 +44,9 @@ export function SampleCard(props: { sample: Sample; batchLabel: string; offsetMs
           </p>
           {stored ? (
             <div>
-              <p className="text-base text-slate-600">Được hủy sau (giờ máy chủ):</p>
-              <CountdownTimer target={sample.eligible_discard_at} offsetMs={offsetMs} doneLabel="Đủ điều kiện hủy" />
-              <p className="text-base text-slate-600">Hạn hủy sớm nhất: {clock.dateTime(sample.eligible_discard_at)}</p>
+              <p className="text-base text-slate-600">Thời gian lưu còn lại:</p>
+              <CountdownTimer target={sample.eligible_discard_at} offsetMs={offsetMs} doneLabel="Hết - đủ điều kiện hủy" />
+              <p className="text-base text-slate-600">Được hủy từ: {clock.dateTime(sample.eligible_discard_at)}</p>
             </div>
           ) : (
             <Badge>Đã hủy {sample.discarded_at ? clock.dateTime(sample.discarded_at) : ""}</Badge>

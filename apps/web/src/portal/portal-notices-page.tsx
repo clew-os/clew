@@ -14,7 +14,7 @@ function ShipmentLine({ s }: { s: NoticeShipment }) {
   return (
     <li className={`rounded-lg p-3 ${recall ? "bg-red-50" : "bg-yellow-50"}`}>
       <p className="flex flex-wrap items-center gap-2 text-lg font-semibold">
-        <Badge tone={recall ? "red" : "yellow"}>{recall ? "Thu hồi - không sử dụng" : "Giữ lại - chưa sử dụng"}</Badge>
+        <Badge tone={recall ? "red" : "yellow"}>{recall ? "Thu hồi - không sử dụng" : "Tạm giữ tại bếp - chưa giao"}</Badge>
         {s.service_date}, {mealSlotLabel(s.meal_slot).toLowerCase()}
       </p>
       <p className="text-base text-slate-700">Chuyến {s.shipment}</p>
@@ -39,7 +39,7 @@ function NoticeCard({ notice }: { notice: Notice }) {
         <h2 className="text-xl font-bold">
           {notice.content.incident} - {notice.content.title}
         </h2>
-        {done ? <Badge tone="green">Đã nhận lúc {clock.dateTime(notice.acknowledged_at as string)}</Badge> : <Badge tone="red">Chưa xác nhận</Badge>}
+        {done ? <Badge tone="green">Đã xác nhận lúc {clock.dateTime(notice.acknowledged_at as string)}</Badge> : <Badge tone="red">Chưa xác nhận</Badge>}
       </header>
       <p className="mb-2 text-base text-slate-700">
         {notice.content.delivery_point} - gửi lúc {clock.dateTime(notice.created_at)}
@@ -53,7 +53,7 @@ function NoticeCard({ notice }: { notice: Notice }) {
         <AuditAnchor anchor={{ seq: notice.audit_seq, hash: notice.audit_hash }} />
         {!done && (
           <Button className="w-full" busy={ack.isPending} onClick={() => ack.mutate(notice.id)}>
-            Đã nhận
+            Xác nhận đã đọc thông báo
           </Button>
         )}
         <ViolationBanner error={ack.error} />

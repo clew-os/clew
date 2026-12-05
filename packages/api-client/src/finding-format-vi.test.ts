@@ -25,6 +25,7 @@ describe("describeFindingVi", () => {
       basis: "Ngưỡng nội bộ",
       basis_type: "internal",
     });
+    expect(v.rule).toBe("P1 · Nhận hàng");
     expect(v.subject).toBe("Nguyên liệu Thịt gà");
     expect(v.measuredLimit).toBe("Đo được 9 °C, giới hạn 4 °C");
     expect(v.basis).toBe("Căn cứ: quy định nội bộ (Ngưỡng nội bộ)");

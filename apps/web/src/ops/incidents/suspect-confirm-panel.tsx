@@ -67,7 +67,7 @@ export function SuspectConfirmPanel(props: { incidentId: string; candidates: Sus
           </ul>
           <label className="flex min-h-12 items-center gap-3 text-lg font-semibold">
             <input type="checkbox" className="size-6" checked={lockLots} onChange={(e) => setLockLots(e.target.checked)} />
-            Khóa cả các lô nguyên liệu phía trước của mẻ được chọn
+            Khóa luôn các lô nguyên liệu đã dùng cho mẻ được chọn
           </label>
           <Button variant="danger" busy={confirm.isPending} disabled={picked.size === 0 || props.closed} onClick={submit}>
             Xác nhận nghi vấn và khóa ({picked.size})

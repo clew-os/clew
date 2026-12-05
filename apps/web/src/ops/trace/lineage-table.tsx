@@ -17,7 +17,7 @@ export function NodeStateBadge({ node }: { node: LineageNode }) {
     case "locked":
       return <Badge tone="red">Đang bị khóa</Badge>;
     case "held":
-      return <Badge tone="yellow">Đã giữ lại</Badge>;
+      return <Badge tone="yellow">Đang bị giữ</Badge>;
     case "recall":
       return <Badge tone="red">Cần thu hồi</Badge>;
     default:

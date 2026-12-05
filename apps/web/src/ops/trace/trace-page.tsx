@@ -35,7 +35,7 @@ function Legend() {
   return (
     <p className="flex flex-wrap items-center gap-2 text-base">
       <Badge tone="red">Đỏ: đang bị khóa</Badge>
-      <Badge tone="yellow">Vàng: chuyến đã giữ lại</Badge>
+      <Badge tone="yellow">Vàng: chuyến đang bị giữ</Badge>
       <span className="rounded-full bg-orange-200 px-3 py-1 text-base font-semibold text-orange-900 ring-1 ring-inset ring-orange-600">Cam nét đứt: đã xuất, cần thu hồi</span>
       <span className="text-slate-600">Viền dày: nút gốc</span>
     </p>
@@ -121,7 +121,7 @@ export function TracePage() {
                   <div className="flex flex-wrap items-center gap-3">
                     <p className="text-lg">
                       <strong>{result.nodes.length}</strong> nút, <strong className={stats.locked ? "text-red-800" : ""}>{stats.locked}</strong> đang khóa,{" "}
-                      <strong>{stats.held}</strong> chuyến giữ lại, <strong>{stats.recall}</strong> cần thu hồi, <strong>{stats.portions}</strong> suất đã tới khách.
+                      <strong>{stats.held}</strong> chuyến đang bị giữ, <strong>{stats.recall}</strong> cần thu hồi, <strong>{stats.portions}</strong> suất đã tới khách.
                     </p>
                     <div role="tablist" aria-label="Kiểu hiển thị" className="inline-flex overflow-hidden rounded-xl ring-1 ring-slate-400">
                       {(["graph", "table"] as const).map((v) => (

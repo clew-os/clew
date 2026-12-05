@@ -8,7 +8,7 @@ import { INCIDENT_STATUS_LABELS_VI } from "../../lib/labels-vi";
 
 /** The badge the director must not miss. */
 export function EscalatedBadge() {
-  return <span className="inline-flex items-center rounded-full bg-red-700 px-3 py-1 text-base font-bold text-white">Đã leo thang giám đốc</span>;
+  return <span className="inline-flex items-center rounded-full bg-red-700 px-3 py-1 text-base font-bold text-white">Đã báo lên giám đốc</span>;
 }
 
 export function IncidentCard({ incident }: { incident: Incident }) {

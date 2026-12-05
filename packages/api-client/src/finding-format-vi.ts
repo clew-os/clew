@@ -19,6 +19,21 @@ export function basisLabelVi(finding: Pick<PokaYokeFinding, "basis" | "basis_typ
   return `Căn cứ: ${typeLabel ?? basis}`;
 }
 
+/** Which kitchen step a Poka-yoke rule guards, in the words of the people who run into it. */
+const RULE_STEP_LABELS_VI: Readonly<Record<string, string>> = {
+  P1: "Nhận hàng",
+  P2: "Nấu",
+  P3: "Xuất xe",
+  P4: "Lưu mẫu",
+  P5: "Đóng sự cố",
+};
+
+/** "P3 · Xuất xe": a bare "P3" means nothing to a cook. Unknown rules are shown as they come. */
+export function ruleLabelVi(rule: string): string {
+  const step = RULE_STEP_LABELS_VI[rule];
+  return step ? `${rule} · ${step}` : rule;
+}
+
 const DEFAULT_UNIT_BY_CODE: Readonly<Record<string, string>> = {
   P1_TEMP_OUT_OF_RANGE: "°C",
   P2_CORE_TEMP_BELOW_MIN: "°C",
@@ -83,7 +98,7 @@ export interface FindingViewVi {
 export function describeFindingVi(f: PokaYokeFinding): FindingViewVi {
   return {
     code: f.code,
-    rule: f.rule,
+    rule: ruleLabelVi(f.rule),
     message: messageForCode(f.code),
     subject: subjectLabelVi(f),
     measuredLimit: measuredLimitVi(f),

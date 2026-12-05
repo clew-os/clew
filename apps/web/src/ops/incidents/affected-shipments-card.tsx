@@ -7,8 +7,8 @@ import { SHIPMENT_STATUS_LABELS_VI, mealSlotLabel } from "../../lib/labels-vi";
 
 /** held = stopped before leaving (amber); dispatched/delivered = already out, must be recalled (red). */
 function ShipmentState({ status }: { status: string }) {
-  if (status === "held") return <Badge tone="yellow">Đã giữ lại</Badge>;
-  if (status === "disposed") return <Badge tone="slate">Đã giữ lại - đã hủy</Badge>;
+  if (status === "held") return <Badge tone="yellow">Đang bị giữ</Badge>;
+  if (status === "disposed") return <Badge tone="slate">Đã hủy tại bếp</Badge>;
   if (status === "dispatched" || status === "delivered") return <Badge tone="red">Cần thu hồi - {SHIPMENT_STATUS_LABELS_VI[status]}</Badge>;
   return <Badge tone="slate">{SHIPMENT_STATUS_LABELS_VI[status] ?? status}</Badge>;
 }
@@ -25,7 +25,7 @@ export function AffectedShipmentsCard({ incident }: { incident: IncidentDetail }
       ) : (
         <>
           <p className="mb-3 text-lg">
-            <strong>{held}</strong> chuyến đã giữ lại, <strong className={recall ? "text-red-800" : ""}>{recall}</strong> chuyến cần thu hồi.
+            <strong>{held}</strong> chuyến đang bị giữ, <strong className={recall ? "text-red-800" : ""}>{recall}</strong> chuyến cần thu hồi.
           </p>
           <ul className="divide-y divide-slate-200">
             {incident.shipments.map((s) => (
@@ -47,9 +47,9 @@ export function AffectedShipmentsCard({ incident }: { incident: IncidentDetail }
               <li key={n.id} className="flex flex-wrap items-center gap-2 text-lg">
                 <span>{n.delivery_point}</span>
                 {n.acknowledged_at ? (
-                  <Badge tone="green">Đã nhận lúc {clock.dateTime(n.acknowledged_at)}</Badge>
+                  <Badge tone="green">Đã xác nhận lúc {clock.dateTime(n.acknowledged_at)}</Badge>
                 ) : (
-                  <Badge tone="yellow">Chưa xác nhận đã nhận</Badge>
+                  <Badge tone="yellow">Chưa xác nhận</Badge>
                 )}
                 <span className="text-base text-slate-600">đối chiếu #{n.audit_seq}</span>
               </li>

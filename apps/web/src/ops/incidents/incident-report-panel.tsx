@@ -16,9 +16,9 @@ const MAX_WAIT_MS = 60_000;
 function DraftOrigin({ model }: { model: string | null | undefined }) {
   if (!model) return null;
   return model === "template" ? (
-    <Badge tone="slate">Bản nháp mẫu (không dùng AI)</Badge>
+    <Badge tone="slate">Bản nháp từ dữ liệu (không dùng AI)</Badge>
   ) : (
-    <Badge tone="yellow">Bản nháp do AI soạn - QA phải đọc lại</Badge>
+    <Badge tone="yellow">AI viết phần tóm tắt và gợi ý - QA phải đọc lại</Badge>
   );
 }
 

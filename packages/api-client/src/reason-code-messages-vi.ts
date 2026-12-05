@@ -34,7 +34,7 @@ export const REASON_CODE_MESSAGES_VI: Readonly<Record<string, string>> = {
   P2_MISSING_INPUTS: "Mẻ chưa ghi nguyên liệu đầu vào. Ghi lô/mẻ đã dùng trước khi hoàn tất để truy vết được.",
   P2_CORE_TEMP_BELOW_MIN: "Nhiệt độ tâm món ăn thấp hơn mức tối thiểu. Nấu tiếp rồi đo lại.",
   P2_INPUT_LOCKED:
-    "Nguyên liệu hoặc mẻ đầu vào (kể cả nguồn phía trước) đang bị khóa do sự cố an toàn thực phẩm. Không được sử dụng.",
+    "Nguyên liệu hoặc mẻ đầu vào (kể cả nguyên liệu đã dùng để làm ra nó) đang bị khóa do sự cố an toàn thực phẩm. Không được sử dụng.",
 
   // P3: xuất xe giao hàng
   P3_MISSING_FORM_1: "Có lô nguyên liệu chưa có phiếu nhận hàng (Mẫu 1) đầy đủ chứng từ.",
@@ -44,7 +44,7 @@ export const REASON_CODE_MESSAGES_VI: Readonly<Record<string, string>> = {
   P3_HOLD_TIME_EXCEEDED: "Đã quá thời gian giữ món tối đa kể từ khi nấu xong. Không được xuất xe.",
   P3_SAMPLE_MISSING: "Mẻ đủ số suất bắt buộc lưu mẫu nhưng chưa lưu mẫu.",
   P3_UPSTREAM_LOCKED:
-    "Có nguyên liệu hoặc mẻ phía trước đang bị khóa do sự cố an toàn thực phẩm. Không được xuất xe.",
+    "Có nguyên liệu hoặc mẻ dùng để nấu món trên xe đang bị khóa do sự cố an toàn thực phẩm. Không được xuất xe.",
   P3_SHIPMENT_HELD: "Chuyến giao đang bị giữ lại, chưa được xuất xe.",
   P3_LINEAGE_TRUNCATED: "Không truy vết trọn vẹn nguồn gốc của mẻ nên hệ thống chặn để đảm bảo an toàn.",
   P3_SHIPMENT_DISPOSED: "Chuyến giao đã được ghi nhận hủy, không bao giờ được xuất xe.",
