@@ -206,7 +206,7 @@ services:
       MIGRATOR_DATABASE_URL: ""
       BPMN_DIR: /srv/workflows/bpmn
       LLM_BASE_URL: ${LLM_BASE_URL:-http://host.docker.internal:11434}
-      LLM_MODEL: ${LLM_MODEL:-qwen3:4b}
+      LLM_MODEL: ${LLM_MODEL:-qwen3:4b-q4_K_M}
       LLM_TIMEOUT_S: ${LLM_TIMEOUT_S:-30}
     extra_hosts:
       - "host.docker.internal:host-gateway"

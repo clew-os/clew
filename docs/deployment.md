@@ -53,7 +53,7 @@ memberships, mappers, overlays), `seed` (demo data relative to now) → `api`,
 | `INCIDENT_TRIAGE_SLA`, `COLDCHAIN_CHECK_SLA` | Escalation timers (ISO 8601; defaults `PT30M`, `PT10M`) |
 | `COMPLAINT_SLA_OVERRIDE_MINUTES` | Replaces every complaint's answer deadline, in minutes, for a demo. Unset: the customer profile's `sla_hours` |
 | `LLM_BASE_URL` | Ollama endpoint for report drafts (`scripts/ai-up.sh`). Missing or slow: template draft |
-| `LLM_MODEL`, `LLM_TIMEOUT_S` | Draft model (`qwen3:4b`) and how long the worker waits for it (30 s) |
+| `LLM_MODEL`, `LLM_TIMEOUT_S` | Draft model (`qwen3:4b-q4_K_M`, the original Qwen3-4B; the plain `qwen3:4b` tag is now a thinking-only model) and how long the worker waits for it (30 s) |
 | `RECALL_WINDOW_DAYS` | Deliveries this many service days before the incident opened still get a recall notice (default 3, 0–30) |
 
 The upload cap (`UPLOAD_MAX_BYTES`, 10 MiB) is not passed by `compose.yaml`;

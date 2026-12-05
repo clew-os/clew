@@ -1,6 +1,6 @@
 module,version,kind,scope,license,osi,source,where
 Noto Sans,2022,font,bundled in repo (services/api/app/pdf_forms/fonts/),OFL-1.1,yes,https://github.com/notofonts/latin-greek-cyrillic,api
-Qwen3-4B weights (optional),qwen3:4b,model,reference (not in repo),Apache-2.0,yes,https://huggingface.co/Qwen/Qwen3-4B,runtime
+Qwen3-4B weights (optional),qwen3:4b-q4_K_M,model,reference (not in repo),Apache-2.0,yes,https://huggingface.co/Qwen/Qwen3-4B,runtime
 @babel/code-frame,7.29.7,npm,dev (build only),MIT,yes,https://www.npmjs.com/package/@babel/code-frame,apps/web
 @babel/helper-validator-identifier,7.29.7,npm,dev (build only),MIT,yes,https://www.npmjs.com/package/@babel/helper-validator-identifier,apps/web
 @esbuild/aix-ppc64,0.28.2,npm,"dev (build only), per OS/CPU",MIT,yes,https://www.npmjs.com/package/@esbuild/aix-ppc64,apps/web

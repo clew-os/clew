@@ -16,7 +16,7 @@ only the one matching the machine. All of them are checked against the allow-lis
 | Module | Version | Kind | Scope | License (SPDX) | OSI |
 |---|---|---|---|---|---|
 | Noto Sans | 2022 | font | bundled in repo (services/api/app/pdf_forms/fonts/) | OFL-1.1 | yes |
-| Qwen3-4B weights (optional) | qwen3:4b | model | reference (not in repo) | Apache-2.0 | yes |
+| Qwen3-4B weights (optional) | qwen3:4b-q4_K_M | model | reference (not in repo) | Apache-2.0 | yes |
 | @babel/code-frame | 7.29.7 | npm | dev (build only) | MIT | yes |
 | @babel/helper-validator-identifier | 7.29.7 | npm | dev (build only) | MIT | yes |
 | @esbuild/aix-ppc64 | 0.28.2 | npm | dev (build only), per OS/CPU | MIT | yes |

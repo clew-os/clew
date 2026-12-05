@@ -59,7 +59,7 @@ class Settings(BaseSettings):
 
     # Local LLM for report DRAFTS (Ollama on the host). Missing/slow => deterministic template.
     llm_base_url: str = "http://host.docker.internal:11434"
-    llm_model: str = "qwen3:4b"
+    llm_model: str = "qwen3:4b-q4_K_M"  # the plain "qwen3:4b" tag is now the thinking-only 2507 model
     llm_timeout_s: float = 30.0
 
     # Business time zone: DB stores UTC, service dates are computed here.

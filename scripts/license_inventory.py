@@ -65,7 +65,7 @@ REFERENCE = [
     ("Flowable REST", "8.0.0", "service", "Apache-2.0", "https://github.com/flowable/flowable-engine"),
     ("nginx", "1.29", "service", "BSD-2-Clause", "https://nginx.org/"),
     ("Ollama (optional)", "latest", "service", "MIT", "https://github.com/ollama/ollama"),
-    ("Qwen3-4B weights (optional)", "qwen3:4b", "model", "Apache-2.0", "https://huggingface.co/Qwen/Qwen3-4B"),
+    ("Qwen3-4B weights (optional)", "qwen3:4b-q4_K_M", "model", "Apache-2.0", "https://huggingface.co/Qwen/Qwen3-4B"),
 ]
 # Third-party files committed in this repository (not packages): (module, version, kind, path, license, url).
 BUNDLED = [
