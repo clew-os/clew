@@ -11,6 +11,31 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.0.3] - 2026-12-05
+
+Clearer wording in the web app and setup steps for Windows; no change to the rules.
+
+### Fixed
+- Customer portal: a held shipment now reads "Tạm giữ tại bếp - chưa giao" instead of "Giữ lại -
+  chưa sử dụng", which read as if the school had the food. The acknowledge button says "Xác nhận
+  đã đọc thông báo" instead of "Đã nhận", which read as "food received".
+- Incidents: the cluster suggestion says it waits for QA ("Gợi ý - chờ QA xác nhận"); a destroyed
+  shipment reads "Đã hủy tại bếp" instead of "Đã giữ lại - đã hủy"; the lock result leads with
+  the outcome ("Đã khóa xong (… ms)"); "Đã leo thang giám đốc" is now "Đã báo lên giám đốc".
+- Report draft badges match v1.0.2: "AI viết phần tóm tắt và gợi ý - QA phải đọc lại", and
+  "Bản nháp từ dữ liệu (không dùng AI)" instead of "Bản nháp mẫu", since "mẫu" already means the
+  forms and the retained samples.
+
+### Changed
+- One name for a held shipment across the app: "Đang bị giữ".
+- "Upstream" is no longer translated as "phía trước"; texts say which ingredients were used.
+- Blocking messages name the kitchen step next to the rule ("P3 · Xuất xe" instead of "P3").
+- Complaints past their answer deadline show "Quá hạn phản hồi" instead of "Quá hạn SLA"; a
+  retained sample shows "Thời gian lưu còn lại" and "Được hủy từ" instead of "Hạn hủy sớm nhất".
+
+### Added
+- Setup steps for Windows (WSL 2 with Docker Desktop) in both READMEs and the deployment guide.
+
 ## [1.0.2] - 2026-12-05
 
 Fixes the optional AI report draft.
