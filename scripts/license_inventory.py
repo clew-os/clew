@@ -37,7 +37,6 @@ ALLOWED = {
     "Zlib",
     "Python-2.0",
     "PSF-2.0",
-    "CC0-1.0",
     "Unlicense",
     "BlueOak-1.0.0",
     "OFL-1.1",

@@ -24,7 +24,7 @@ and every one of them is open source under an OSI license.
 
 OSI-approved identifiers, including: MIT, MIT-0, MIT-CMU, ISC, 0BSD,
 BSD-2-Clause, BSD-3-Clause, Apache-2.0, MPL-2.0, LGPL-2.1/3.0, PostgreSQL,
-Zlib, EPL-2.0, OFL-1.1 (fonts), CC0-1.0, Unlicense, BlueOak-1.0.0.
+Zlib, EPL-2.0, OFL-1.1 (fonts), Unlicense, BlueOak-1.0.0.
 
 Documented equivalents:
 - `PSF-2.0` is the license text of `Python-2.0` (OSI-approved).
@@ -33,6 +33,8 @@ Documented equivalents:
   `BSD-3-Clause` after checking the package; any BSD variant is OSI-approved.
 
 Expressions: `A OR B` is fine when one side is allowed; `A AND B` needs both.
+`CC0-1.0` is not OSI-approved, so it never counts as the allowed side: `type-fest`
+(`MIT OR CC0-1.0`) is accepted because of `MIT`.
 
 ## Denied
 
