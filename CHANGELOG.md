@@ -11,6 +11,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- Vietnamese README (`README.vi.md`), linked from `README.md`; the README links the
+  issue tracker and the changelog, and names the forms the kitchen steps follow.
+
 ## [1.0.0] - 2026-12-04
 
 Contest submission release (OLP PMNM 2026, DX-OS Open-Core).

@@ -5,6 +5,8 @@ SPDX-License-Identifier: Apache-2.0
 
 # Clew
 
+**English** | [Tiếng Việt](README.vi.md)
+
 > *clew* (n.): the ball of thread Ariadne gave Theseus to find his way back out
 > of the labyrinth, and the origin of the word *clue*.
 
@@ -23,6 +25,10 @@ at **every** delivery point within a second.
 - **Headless core:** Keycloak (SSO), Apache APISIX (gateway), PostgreSQL +
   SeaweedFS (data), Flowable (workflow). One web app, a CLI and a sensor
   simulator all use the same API through the gateway.
+
+The kitchen steps follow the Vietnamese three-step food check and sample
+retention forms (Quyết định 1246/QĐ-BYT): Mẫu 1 at goods receipt, Mẫu 2 while
+cooking, Mẫu 3 before the meals leave, retained samples kept for 24 hours.
 
 ## How Clew answers the contest (OLP PMNM 2026, DX-OS Open-Core)
 
@@ -143,6 +149,11 @@ Building from source: the API, worker and web images are built from this
 repository (`services/api`, `infra/web`); Keycloak is the official
 `quay.io/keycloak` 26.8 image, built locally with our options (`infra/keycloak`);
 the other services are pulled by tag from their publishers (see `compose.yaml`).
+
+## Issues and feedback
+
+Open an issue at <https://github.com/clew-os/clew/issues>, in English or Vietnamese.
+Release history: [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 
