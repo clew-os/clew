@@ -11,6 +11,28 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-12-05
+
+Fixes the optional AI report draft.
+
+### Fixed
+- AI report drafts: the default model is now `qwen3:4b-q4_K_M`, the original Qwen3-4B. The
+  Ollama tag `qwen3:4b` now resolves to Qwen3-4B-Thinking-2507, which ignores `"think": false`,
+  so drafts came out as English reasoning cut off mid-way. An existing `.env` that sets
+  `LLM_MODEL=qwen3:4b` keeps the old model until it is changed.
+- AI report drafts: the model can no longer change the facts. The counts line of the summary and
+  sections 2-4 (what happened, what is locked, what was done) always come from the database; the
+  model adds only summary prose and suggested follow-ups, each marked as AI, for QA to check. It
+  gets plain Vietnamese statements without customer free text, answers in a fixed JSON shape at
+  temperature 0, and an answer naming a lot, batch or shipment code it was not given falls back
+  to the template.
+- The report template uses Vietnamese labels for meal, status and lock type, says so when there
+  are no complaints, locks or affected shipments, and no longer counts destroyed shipments as held.
+
+### Changed
+- The license policy and inventory no longer list `CC0-1.0` as OSI-approved; `type-fest`
+  (`MIT OR CC0-1.0`) is accepted through MIT.
+
 ## [1.0.1] - 2026-12-05
 
 Documentation release; no behaviour change.
