@@ -15,7 +15,7 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname
 def create_app() -> FastAPI:
     app = FastAPI(
         title="Clew API",
-        version="1.0.0",
+        version="1.0.1",
         docs_url="/api/docs",
         openapi_url="/api/openapi.json",
         redoc_url=None,

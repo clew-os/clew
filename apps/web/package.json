@@ -1,6 +1,6 @@
 {
   "name": "@clew/web",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "license": "Apache-2.0",
   "description": "clew kitchen operations web app (Vietnamese UI)",
@@ -13,7 +13,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@clew/api-client": "1.0.0",
+    "@clew/api-client": "1.0.1",
     "@tanstack/react-query": "5.104.1",
     "cytoscape": "3.34.3",
     "keycloak-js": "26.2.4",

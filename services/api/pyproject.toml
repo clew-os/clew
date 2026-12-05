@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 [project]
 name = "clew-api"
-version = "1.0.0"
+version = "1.0.1"
 description = "clew domain API and outbox worker"
 license = "Apache-2.0"
 requires-python = ">=3.12,<3.13"

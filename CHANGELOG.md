@@ -11,6 +11,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-05
+
+Documentation release; no behaviour change.
+
 ### Added
 - Vietnamese README (`README.vi.md`), linked from `README.md`; the README links the
   issue tracker and the changelog, and names the forms the kitchen steps follow.
