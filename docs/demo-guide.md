@@ -5,8 +5,9 @@ SPDX-License-Identifier: Apache-2.0
 
 # Demo guide (15 minutes)
 
-Before starting: `make demo-preflight` (keeps the laptop awake, checks clocks
-and health, resets data with the outbreak scenario, warms up). Open one browser
+Before starting: `scripts/ai-up.sh` for the local model, then `make demo-preflight`
+(keeps the laptop awake, checks clocks and health, resets data with the outbreak
+scenario, warms up). Open one browser
 profile per persona and log in. Use device mode: tablet (landscape) for `/ops`,
 phone for `/portal`. For a short escalation timer start the stack with
 `INCIDENT_TRIAGE_SLA=PT1M COLDCHAIN_CHECK_SLA=PT1M`.
@@ -37,7 +38,9 @@ phone for `/portal`. For a short escalation timer start the stack with
    committed in well under a second; today's lunch trucks are **held**, the
    delivery points that already ate get **recall notices**.
 4. On the phone, the school sees its notice (only its own) and acknowledges it.
-5. Optional: "Soạn bản nháp" — the report draft (AI or template), QA edits, approves.
+5. Right after the lock, "Soạn bản nháp" — the report draft. The model writes the summary
+   and suggested follow-ups (marked AI); the facts sections come from the database. Without the
+   model it is the template. QA reads, edits, approves.
 6. A dispatch attempt for a held truck is blocked. Held food is never released: `qa-lan` records its disposal with "Ghi nhận hủy" (reason required); the truck shows "Đã hủy" and has no actions.
 7. Close: `qa-lan` requests, `approver-ha` approves (the same person cannot).
 

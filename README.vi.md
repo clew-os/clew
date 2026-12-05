@@ -119,8 +119,9 @@ clew drill run lot LOT-20261008-XUONG-LON      # diễn tập thu hồi, chạy 
 - **Cảm biến:** `cd tools/sensor-simulator && uv run simulate_fridge.py --asset TU-MAU-01 --mode breach`
   (cần `SENSOR_GATEWAY_CLIENT_SECRET` trong `.env`).
 - **Bản nháp báo cáo bằng AI:** `scripts/ai-up.sh` chạy Ollama với Qwen3-4B trên máy.
-  Không có AI thì bản nháp dùng một mẫu cố định. Bản nháp không kích hoạt việc gì;
-  QA sửa và duyệt.
+  Mô hình chỉ viết phần tóm tắt và gợi ý việc cần làm; các mục dữ kiện lấy thẳng từ
+  cơ sở dữ liệu. Không có AI thì bản nháp dùng một mẫu cố định. Bản nháp không kích hoạt
+  việc gì; QA sửa và duyệt.
 
 ## Tài liệu
 

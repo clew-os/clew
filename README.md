@@ -115,8 +115,9 @@ clew drill run lot LOT-20261008-XUONG-LON      # recall drill, dry run
 - **Sensors:** `cd tools/sensor-simulator && uv run simulate_fridge.py --asset TU-MAU-01 --mode breach`
   (needs `SENSOR_GATEWAY_CLIENT_SECRET` from `.env`).
 - **AI report drafts:** `scripts/ai-up.sh` runs Ollama with Qwen3-4B on the host.
-  Without it, drafts use a deterministic template. A draft never triggers
-  anything; QA edits and approves it.
+  The model writes only the summary and suggested follow-ups; the facts sections
+  come straight from the database. Without it, drafts use a deterministic template.
+  A draft never triggers anything; QA edits and approves it.
 
 ## Documentation
 
