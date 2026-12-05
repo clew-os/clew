@@ -56,7 +56,8 @@ All data in this repository is **synthetic** (names tagged DEMO).
 
 Requirements: Docker with Compose v2 (on Apple Silicon: Colima with ≥6 GB; clone
 the repository inside your home directory, the only folder Colima shares with its VM
-by default), GNU Make, Bash, curl, jq.
+by default), GNU Make, Bash, curl, jq. macOS and Linux are tested (CI runs on
+Ubuntu 24.04); on Windows, see [Windows (WSL 2)](#windows-wsl-2).
 
 ```bash
 make init                   # writes .env with random secrets (never committed)
@@ -99,6 +100,23 @@ Fresh demo data for "today" at any time:
 make demo-reset                           # yesterday delivered, today's lunch ready to ship
 scripts/demo-reset.sh baseline,outbreak   # plus two complaints about yesterday's lunch
 ```
+
+### Windows (WSL 2)
+
+Run the same commands inside WSL 2, not in PowerShell:
+
+1. In PowerShell as administrator: `wsl --install -d Ubuntu`, then restart.
+2. Install Docker Desktop, keep its WSL 2 engine, and turn on
+   *Settings → Resources → WSL integration* for Ubuntu.
+3. In the Ubuntu terminal: `sudo apt-get update && sudo apt-get install -y make jq curl git`.
+4. Clone into the Linux home (`cd ~ && git clone https://github.com/clew-os/clew.git`),
+   not under `/mnt/c/...`: files on the Windows drive are slow to mount into containers.
+5. Run `make init` and `docker compose up -d --wait` as above, then open
+   <http://localhost:9080> in the Windows browser.
+
+WSL gets half of the machine's memory by default; the stack needs about 4 GB.
+For AI report drafts, install Ollama for Windows and run `ollama pull qwen3:4b-q4_K_M`
+in PowerShell instead of `scripts/ai-up.sh`.
 
 ## Command line
 

@@ -60,7 +60,8 @@ Toàn bộ dữ liệu trong repo là **dữ liệu giả** (tên có gắn ch�
 
 Cần có: Docker với Compose v2 (trên Mac Apple Silicon: Colima với RAM ≥ 6 GB; hãy
 clone repo vào bên trong thư mục home, vì mặc định Colima chỉ chia sẻ thư mục đó
-với máy ảo), GNU Make, Bash, curl, jq.
+với máy ảo), GNU Make, Bash, curl, jq. Đã chạy thử trên macOS và Linux (CI chạy trên
+Ubuntu 24.04); trên Windows, xem mục [Windows (WSL 2)](#windows-wsl-2).
 
 ```bash
 make init                   # tạo .env với mật khẩu ngẫu nhiên (không bao giờ commit)
@@ -103,6 +104,23 @@ Làm mới dữ liệu demo cho "hôm nay" bất cứ lúc nào:
 make demo-reset                           # hôm qua đã giao xong, bữa trưa hôm nay sẵn sàng xuất
 scripts/demo-reset.sh baseline,outbreak   # thêm hai phản ánh về bữa trưa hôm qua
 ```
+
+### Windows (WSL 2)
+
+Chạy đúng các lệnh trên bên trong WSL 2, không chạy trong PowerShell:
+
+1. Mở PowerShell bằng quyền quản trị, chạy `wsl --install -d Ubuntu`, rồi khởi động lại máy.
+2. Cài Docker Desktop, giữ engine WSL 2, và bật
+   *Settings → Resources → WSL integration* cho Ubuntu.
+3. Trong cửa sổ Ubuntu: `sudo apt-get update && sudo apt-get install -y make jq curl git`.
+4. Clone vào thư mục home của Linux (`cd ~ && git clone https://github.com/clew-os/clew.git`),
+   không clone vào `/mnt/c/...`: file nằm trên ổ Windows gắn vào container rất chậm.
+5. Chạy `make init` và `docker compose up -d --wait` như trên, rồi mở
+   <http://localhost:9080> bằng trình duyệt trên Windows.
+
+Mặc định WSL chỉ được dùng một nửa RAM của máy; cả hệ thống cần khoảng 4 GB.
+Muốn có bản nháp báo cáo do AI viết: cài Ollama cho Windows rồi chạy
+`ollama pull qwen3:4b-q4_K_M` trong PowerShell, thay cho `scripts/ai-up.sh`.
 
 ## Dòng lệnh
 

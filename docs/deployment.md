@@ -26,6 +26,9 @@ Administration of the core is described in [admin-guide.md](admin-guide.md).
   (Postgres init scripts, gateway config). A checkout under `/tmp` starts with empty
   mounts and fails with "password authentication failed".
 - GNU Make, Bash, `curl`, `jq`. For the CLI and tests: [uv](https://docs.astral.sh/uv/).
+- Windows: run everything inside WSL 2 (Ubuntu) with Docker Desktop's WSL integration
+  turned on, and clone inside the Linux home, not under `/mnt/c`. Step by step:
+  [README](../README.md#windows-wsl-2).
 - Compose memory limits (`mem_limit` in `compose.yaml`) add up to about 3.6 GB.
   `scripts/measure-ram.sh` samples real usage during a rehearsal.
 
