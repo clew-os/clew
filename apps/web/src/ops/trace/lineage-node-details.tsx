@@ -23,7 +23,7 @@ export function LineageNodeDetails({ node, onReroot }: { node: LineageNode; onRe
         )}
         {node.portions != null && (
           <>
-            <dt className="text-slate-600">Số suất đã tới khách</dt>
+            <dt className="text-slate-600">Số suất đã rời bếp</dt>
             <dd>{node.portions}</dd>
           </>
         )}

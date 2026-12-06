@@ -27,7 +27,7 @@ Fixes and additions after the v1.0.3 submission, found by walking the whole demo
 - Held trucks no longer offer "Thêm mẻ lên xe" or "Ghi Mẫu 3", which the server always refused.
 - Finishing a batch needs more than 0 portions or kg. Starting a batch, creating a truck and storing
   a sample now say which code was created.
-- Trace: "suất đã tới khách" counts only trucks that left (it counted held ones too), disposed
+- Trace: the portions count, now "suất đã rời bếp", counts only trucks that left (it counted held ones too), disposed
   trucks are no longer counted as held, and statuses are in Vietnamese.
 - Customer portal: a held truck reads "Không giao - đang giữ tại bếp" and a disposed one
   "Không giao - đã hủy tại bếp" on every page, so nobody waits for food that will not come.
