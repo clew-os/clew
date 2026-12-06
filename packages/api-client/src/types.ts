@@ -169,7 +169,7 @@ export type KitchenMessage = Schemas["KitchenMessageOut"];
 export type ComplaintParseResult = Schemas["ParseTextOut"];
 export type CustomerMessage = Schemas["MessageOut"];
 export type ShiftSummary = Schemas["ShiftSummaryOut"];
-export type ShiftDraft = Schemas["ShiftDraftOut"];
+export type OpenItems = Schemas["OpenItemsOut"];
 
 export interface ColdChainAlert {
   id: string;

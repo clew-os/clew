@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: The Clew Authors
 // SPDX-License-Identifier: Apache-2.0
-import { type ApiError, type ComplaintParseResult, type ShiftDraft, unwrap } from "@clew/api-client";
+import { type ApiError, type ComplaintParseResult, unwrap } from "@clew/api-client";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { api } from "./api-client-instance";
 import { useWrite } from "./use-write";
@@ -57,8 +57,10 @@ export const useShiftSummary = (date: string) =>
     staleTime: 15_000,
   });
 
-/** The paragraph is not stored: it lives in the page's state only. */
-export const useDraftShiftSummary = () =>
-  useMutation<ShiftDraft, ApiError, string>({
-    mutationFn: (date) => unwrap(api.POST("/api/v1/reports/shift-summary/draft", { params: { query: { date } } })),
+/** What is still open right now (not tied to a day); refetched often because people close items all day. */
+export const useOpenItems = () =>
+  useQuery({
+    queryKey: ["open-items"],
+    queryFn: () => unwrap(api.GET("/api/v1/reports/open-items")),
+    staleTime: 15_000,
   });

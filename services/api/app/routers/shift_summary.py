@@ -1,8 +1,10 @@
 # SPDX-FileCopyrightText: The Clew Authors
 # SPDX-License-Identifier: Apache-2.0
-"""'Tóm tắt ca' for the director: facts of one service day, plus an optional AI-worded paragraph."""
+"""'Tóm tắt ca' for the director: facts of one service day and the items still open now. No model involved."""
 
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
+from decimal import Decimal
+from uuid import UUID
 
 from fastapi import Depends, Query
 from pydantic import BaseModel
@@ -12,8 +14,7 @@ from app.core.business_time import service_date
 from app.core.database import DbSession
 from app.core.errors import AppError
 from app.core.reason_codes import ReasonCode
-from app.core.settings import get_settings
-from app.services import shift_summary_draft, shift_summary_facts
+from app.services import open_items, shift_summary_facts
 
 router = internal_router(
     prefix="/api/v1/reports",
@@ -47,10 +48,75 @@ class ShiftSummaryOut(BaseModel):
     coldchain_alerts: int
 
 
-class ShiftDraftOut(BaseModel):
-    text: str
-    model: str  # 'template' when the paragraph was built by code
-    ai_used: bool
+class OpenIncident(BaseModel):
+    id: UUID
+    code: str
+    title: str
+    opened_at: datetime
+    stage: str
+    stage_label: str
+
+
+class OpenNotice(BaseModel):
+    incident_code: str
+    delivery_point: str
+    customer_org: str
+    created_at: datetime
+
+
+class HeldTruck(BaseModel):
+    code: str
+    service_date: date
+    meal_slot: str
+    delivery_point: str
+
+
+class OpenColdChainAlert(BaseModel):
+    asset_name: str
+    asset_code: str
+    opened_at: datetime
+    max_temp_c: Decimal
+
+
+class OpenComplaint(BaseModel):
+    code: str
+    delivery_point: str
+    created_at: datetime
+    sla_due_at: datetime
+    sla_breached: bool
+
+
+class IncidentList(BaseModel):
+    total: int
+    items: list[OpenIncident]
+
+
+class NoticeList(BaseModel):
+    total: int
+    items: list[OpenNotice]
+
+
+class HeldTruckList(BaseModel):
+    total: int
+    items: list[HeldTruck]
+
+
+class ColdChainAlertList(BaseModel):
+    total: int
+    items: list[OpenColdChainAlert]
+
+
+class ComplaintList(BaseModel):
+    total: int
+    items: list[OpenComplaint]
+
+
+class OpenItemsOut(BaseModel):
+    incidents: IncidentList
+    unacknowledged_notices: NoticeList
+    held_trucks: HeldTruckList
+    open_coldchain_alerts: ColdChainAlertList
+    open_complaints: ComplaintList
 
 
 def _facts(session: DbSession, day: date | None) -> dict:
@@ -66,11 +132,7 @@ def shift_summary(session: DbSession, date: date | None = Query(None, descriptio
     return _facts(session, date)
 
 
-@router.post("/shift-summary/draft", response_model=ShiftDraftOut)
-def shift_summary_draft_text(
-    session: DbSession, date: date | None = Query(None, description="Business date; default today")
-):
-    facts = _facts(session, date)
-    session.commit()  # give the pooled connection back before the slow model call
-    text, model = shift_summary_draft.draft_summary(facts, get_settings())
-    return ShiftDraftOut(text=text, model=model, ai_used=model != "template")
+@router.get("/open-items", response_model=OpenItemsOut)
+def open_items_now(session: DbSession):
+    """Current state, not tied to a day: each list is oldest first, capped, with its full count in `total`."""
+    return open_items.build_open_items(session)

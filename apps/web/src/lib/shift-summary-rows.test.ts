@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: The Clew Authors
 // SPDX-License-Identifier: Apache-2.0
-import type { ShiftSummary } from "@clew/api-client";
+import type { OpenItems, ShiftSummary } from "@clew/api-client";
 import { describe, expect, it } from "vitest";
-import { blockRows, draftBadge, summaryRows } from "./shift-summary-rows";
+import { type OpenItemSection, blockRows, openItemSections, summaryRows } from "./shift-summary-rows";
 
 const summary: ShiftSummary = {
   date: "2026-12-06",
@@ -40,7 +40,7 @@ describe("summaryRows", () => {
   });
 });
 
-describe("blockRows and draftBadge", () => {
+describe("blockRows", () => {
   it("lists blocks with Vietnamese labels", () => {
     expect(blockRows(summary)).toEqual([
       { label: "Nhiệt độ hàng nhận vượt ngưỡng", count: 3 },
@@ -48,9 +48,45 @@ describe("blockRows and draftBadge", () => {
     ]);
     expect(blockRows({ ...summary, blocks: [] })).toEqual([]);
   });
+});
 
-  it("badges AI text and says plainly when no AI was used", () => {
-    expect(draftBadge(true)).toEqual({ tone: "yellow", text: "AI viết - số liệu xem ở bảng" });
-    expect(draftBadge(false).text).toContain("không dùng AI");
+const NOW = "2026-12-06T03:00:00Z";
+const empty = { total: 0, items: [] };
+const open: OpenItems = {
+  incidents: {
+    total: 1,
+    items: [{ id: "i1", code: "INC-1", title: "Đau bụng", opened_at: NOW, stage: "not_locked", stage_label: "Chưa khóa nghi vấn" }],
+  },
+  unacknowledged_notices: empty,
+  held_trucks: { total: 3, items: [{ code: "SH-1", service_date: "2026-12-06", meal_slot: "lunch", delivery_point: "Trường A" }] },
+  open_coldchain_alerts: empty,
+  open_complaints: {
+    total: 1,
+    items: [{ code: "KN-1", delivery_point: "Trường B", created_at: NOW, sla_due_at: NOW, sla_breached: true }],
+  },
+};
+
+describe("openItemSections", () => {
+  const sections = openItemSections(open, (iso) => `@${iso}`);
+  const sec = (i: number) => sections[i] as OpenItemSection;
+
+  it("makes one section per list with the server total", () => {
+    expect(sections.map((s) => s.total)).toEqual([1, 0, 3, 0, 1]);
+    expect(sections.map((s) => s.rows.length)).toEqual([1, 0, 1, 0, 1]);
+  });
+
+  it("links incidents to their detail page and shows the stage", () => {
+    expect(sec(0).rows[0]!.href).toBe("/ops/incidents/i1");
+    expect(sec(0).rows[0]!.text).toContain("Chưa khóa nghi vấn");
+  });
+
+  it("says when the list was cut at the cap", () => {
+    expect(sec(2).more).toBe("Còn 2 mục nữa, chưa hiện hết.");
+    expect(sec(0).more).toBeUndefined();
+  });
+
+  it("marks a breached complaint SLA", () => {
+    expect(sec(4).rows[0]!).toMatchObject({ late: true });
+    expect(sec(4).rows[0]!.text).toContain("(quá hạn)");
   });
 });

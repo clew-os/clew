@@ -1,25 +1,23 @@
 // SPDX-FileCopyrightText: The Clew Authors
 // SPDX-License-Identifier: Apache-2.0
 import { useState } from "react";
-import { useDraftShiftSummary, useShiftSummary } from "../../api/ai-api";
+import { Link } from "react-router";
+import { useOpenItems, useShiftSummary } from "../../api/ai-api";
 import { currentSession } from "../../auth/keycloak-session";
 import { canDo } from "../../auth/roles";
 import { QueryBoundary } from "../../components/query-boundary";
-import { Badge, Button, Card, Field, PageTitle, RoleNotice, inputClass } from "../../components/ui-primitives";
-import { ViolationBanner } from "../../components/violation-banner";
+import { Card, Field, PageTitle, RoleNotice, inputClass } from "../../components/ui-primitives";
 import { useBusinessClock } from "../../layout/business-clock";
-import { blockRows, draftBadge, summaryRows } from "../../lib/shift-summary-rows";
+import { blockRows, openItemSections, summaryRows } from "../../lib/shift-summary-rows";
 
-/** "Tóm tắt ca" for the director: the numbers of one service day from the database, plus an optional AI paragraph. */
+/** "Tóm tắt ca" for the director: the numbers of one service day from the database, plus what is still open right now. */
 export function ShiftSummaryPage() {
   const clock = useBusinessClock();
   const allowed = canDo(currentSession().roles, "viewShiftSummary");
   const [day, setDay] = useState(clock.day());
   const summary = useShiftSummary(day);
-  const draft = useDraftShiftSummary();
 
   if (!allowed) return <RoleNotice>Màn hình này dành cho giám đốc, QA và người duyệt.</RoleNotice>;
-  const badge = draft.data ? draftBadge(draft.data.ai_used) : undefined;
 
   return (
     <>
@@ -34,7 +32,6 @@ export function ShiftSummaryPage() {
             onChange={(e) => {
               if (!e.target.value) return;
               setDay(e.target.value);
-              draft.reset(); // a paragraph belongs to the day it was written for
             }}
           />
         </Field>
@@ -70,17 +67,54 @@ export function ShiftSummaryPage() {
             </Card>
           )}
         </QueryBoundary>
-        <Card title="Tóm tắt bằng lời" actions={badge && <Badge tone={badge.tone}>{badge.text}</Badge>}>
-          <Button variant="secondary" busy={draft.isPending} onClick={() => draft.mutate(day)}>
-            AI viết tóm tắt
-          </Button>
-          {draft.data && <p className="mt-3 whitespace-pre-line text-lg">{draft.data.text}</p>}
-          <p className="mt-3 text-base text-slate-600">Đoạn văn không được lưu. Khi cần số chính xác, xem bảng ở trên.</p>
-          <div className="mt-3 space-y-3">
-            <ViolationBanner error={draft.error} />
-          </div>
-        </Card>
+        <OpenItemsCard />
       </div>
     </>
+  );
+}
+
+/** Current state, not the chosen day: each list is oldest first and computed by the server without AI. */
+function OpenItemsCard() {
+  const clock = useBusinessClock();
+  const open = useOpenItems();
+  return (
+    <Card title="Việc còn mở (lúc này)">
+      <p className="mb-3 text-base text-slate-600">Tình trạng hiện tại, không phụ thuộc ngày đang chọn. Mục cũ nhất ở trên cùng.</p>
+      <QueryBoundary query={open}>
+        {(items) => {
+          const sections = openItemSections(items, clock.dateTime);
+          if (sections.every((s) => s.total === 0)) return <p className="text-lg text-slate-600">Không còn việc nào mở.</p>;
+          return (
+            <div className="space-y-4">
+              {sections.map((s) => (
+                <section key={s.title}>
+                  <h3 className="text-lg font-bold">
+                    {s.title} ({s.total})
+                  </h3>
+                  {s.rows.length === 0 ? (
+                    <p className="text-lg text-slate-600">Không có.</p>
+                  ) : (
+                    <ul className="divide-y divide-slate-200 text-lg">
+                      {s.rows.map((r) => (
+                        <li key={r.key} className={`py-2 ${r.late ? "font-semibold text-red-700" : ""}`}>
+                          {r.href ? (
+                            <Link to={r.href} className="font-semibold text-blue-800 underline">
+                              {r.text}
+                            </Link>
+                          ) : (
+                            r.text
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  {s.more && <p className="text-base text-slate-600">{s.more}</p>}
+                </section>
+              ))}
+            </div>
+          );
+        }}
+      </QueryBoundary>
+    </Card>
   );
 }

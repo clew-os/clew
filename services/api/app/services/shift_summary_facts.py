@@ -2,8 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Facts of one business day for the director: plain counts computed from the database.
 
-Everything here is a SQL count over [00:00, 24:00) in the business time zone. No model is involved;
-the optional AI paragraph (shift_summary_draft.py) may only restate these numbers.
+Everything here is a SQL count over [00:00, 24:00) in the business time zone. No model is involved.
 """
 
 from datetime import date, time, timedelta

@@ -3449,61 +3449,31 @@
         }
       }
     },
-    "/api/v1/reports/shift-summary/draft": {
-      "post": {
+    "/api/v1/reports/open-items": {
+      "get": {
         "tags": [
           "reports"
         ],
-        "summary": "Shift Summary Draft Text",
-        "operationId": "shift_summary_draft_text_api_v1_reports_shift_summary_draft_post",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "date",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "format": "date"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Business date; default today",
-              "title": "Date"
-            },
-            "description": "Business date; default today"
-          }
-        ],
+        "summary": "Open Items Now",
+        "description": "Current state, not tied to a day: each list is oldest first, capped, with its full count in `total`.",
+        "operationId": "open_items_now_api_v1_reports_open_items_get",
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ShiftDraftOut"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/OpenItemsOut"
                 }
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       }
     },
     "/api/v1/admin/core-status": {
@@ -4358,6 +4328,27 @@
         ],
         "title": "ClusterSuggestion"
       },
+      "ColdChainAlertList": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/OpenColdChainAlert"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "items"
+        ],
+        "title": "ColdChainAlertList"
+      },
       "ComplaintChannel": {
         "type": "string",
         "enum": [
@@ -4407,6 +4398,27 @@
           "meal_slot"
         ],
         "title": "ComplaintIn"
+      },
+      "ComplaintList": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/OpenComplaint"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "items"
+        ],
+        "title": "ComplaintList"
       },
       "ComplaintOut": {
         "properties": {
@@ -5151,6 +5163,56 @@
         "type": "object",
         "title": "HTTPValidationError"
       },
+      "HeldTruck": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "service_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Service Date"
+          },
+          "meal_slot": {
+            "type": "string",
+            "title": "Meal Slot"
+          },
+          "delivery_point": {
+            "type": "string",
+            "title": "Delivery Point"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "service_date",
+          "meal_slot",
+          "delivery_point"
+        ],
+        "title": "HeldTruck"
+      },
+      "HeldTruckList": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/HeldTruck"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "items"
+        ],
+        "title": "HeldTruckList"
+      },
       "IncidentDetailOut": {
         "properties": {
           "id": {
@@ -5357,6 +5419,27 @@
           "title"
         ],
         "title": "IncidentIn"
+      },
+      "IncidentList": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/OpenIncident"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "items"
+        ],
+        "title": "IncidentList"
       },
       "IncidentOut": {
         "properties": {
@@ -6125,6 +6208,27 @@
         ],
         "title": "MessageOut"
       },
+      "NoticeList": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/OpenNotice"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "items"
+        ],
+        "title": "NoticeList"
+      },
       "NoticeOut": {
         "properties": {
           "id": {
@@ -6207,6 +6311,167 @@
           "acknowledged_by"
         ],
         "title": "NoticeOut"
+      },
+      "OpenColdChainAlert": {
+        "properties": {
+          "asset_name": {
+            "type": "string",
+            "title": "Asset Name"
+          },
+          "asset_code": {
+            "type": "string",
+            "title": "Asset Code"
+          },
+          "opened_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Opened At"
+          },
+          "max_temp_c": {
+            "type": "string",
+            "title": "Max Temp C"
+          }
+        },
+        "type": "object",
+        "required": [
+          "asset_name",
+          "asset_code",
+          "opened_at",
+          "max_temp_c"
+        ],
+        "title": "OpenColdChainAlert"
+      },
+      "OpenComplaint": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "delivery_point": {
+            "type": "string",
+            "title": "Delivery Point"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "sla_due_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Sla Due At"
+          },
+          "sla_breached": {
+            "type": "boolean",
+            "title": "Sla Breached"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "delivery_point",
+          "created_at",
+          "sla_due_at",
+          "sla_breached"
+        ],
+        "title": "OpenComplaint"
+      },
+      "OpenIncident": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "opened_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Opened At"
+          },
+          "stage": {
+            "type": "string",
+            "title": "Stage"
+          },
+          "stage_label": {
+            "type": "string",
+            "title": "Stage Label"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "title",
+          "opened_at",
+          "stage",
+          "stage_label"
+        ],
+        "title": "OpenIncident"
+      },
+      "OpenItemsOut": {
+        "properties": {
+          "incidents": {
+            "$ref": "#/components/schemas/IncidentList"
+          },
+          "unacknowledged_notices": {
+            "$ref": "#/components/schemas/NoticeList"
+          },
+          "held_trucks": {
+            "$ref": "#/components/schemas/HeldTruckList"
+          },
+          "open_coldchain_alerts": {
+            "$ref": "#/components/schemas/ColdChainAlertList"
+          },
+          "open_complaints": {
+            "$ref": "#/components/schemas/ComplaintList"
+          }
+        },
+        "type": "object",
+        "required": [
+          "incidents",
+          "unacknowledged_notices",
+          "held_trucks",
+          "open_coldchain_alerts",
+          "open_complaints"
+        ],
+        "title": "OpenItemsOut"
+      },
+      "OpenNotice": {
+        "properties": {
+          "incident_code": {
+            "type": "string",
+            "title": "Incident Code"
+          },
+          "delivery_point": {
+            "type": "string",
+            "title": "Delivery Point"
+          },
+          "customer_org": {
+            "type": "string",
+            "title": "Customer Org"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "incident_code",
+          "delivery_point",
+          "customer_org",
+          "created_at"
+        ],
+        "title": "OpenNotice"
       },
       "OpenTaskOut": {
         "properties": {
@@ -7011,29 +7276,6 @@
           "discarded_at"
         ],
         "title": "SampleOut"
-      },
-      "ShiftDraftOut": {
-        "properties": {
-          "text": {
-            "type": "string",
-            "title": "Text"
-          },
-          "model": {
-            "type": "string",
-            "title": "Model"
-          },
-          "ai_used": {
-            "type": "boolean",
-            "title": "Ai Used"
-          }
-        },
-        "type": "object",
-        "required": [
-          "text",
-          "model",
-          "ai_used"
-        ],
-        "title": "ShiftDraftOut"
       },
       "ShiftSummaryOut": {
         "properties": {
