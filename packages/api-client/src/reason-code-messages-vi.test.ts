@@ -26,6 +26,11 @@ describe("reason code messages (vi)", () => {
     expect(Object.keys(REASON_CODE_MESSAGES_VI).filter((c) => !known.has(c))).toEqual([]);
   });
 
+  it("tells QA to approve the report first, in Vietnamese", () => {
+    expect(messageForCode("P5_REPORT_NOT_APPROVED")).toContain("phê duyệt báo cáo");
+    expect(messageForCode("COMPLAINT_NOT_OPEN")).toContain("phản ánh");
+  });
+
   it("falls back to a generic message for unknown codes", () => {
     expect(messageForCode("SOMETHING_NEW")).toBe(GENERIC_ERROR_MESSAGE_VI);
   });

@@ -10,10 +10,12 @@ is not in the facts, the whole draft is the deterministic template.
 """
 
 import logging
+from datetime import datetime
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.business_time import business_tz, utcnow
 from app.core.settings import get_settings
 from app.models.incident import Complaint, Incident, IncidentComplaint, Lock
 from app.models.kitchen_and_customers import DeliveryPoint
@@ -47,6 +49,7 @@ def build_facts(session: Session, incident: Incident) -> dict:
     labels = {n["id"]: n["label"] for n in present(session, LineageResult(nodes))["nodes"]}
     shipments = affected_shipments(session, incident, list(locks))
     return {
+        "as_of": utcnow().isoformat(),  # the report describes the state at this moment
         "incident": {
             "code": incident.code,
             "title": incident.title,
@@ -107,9 +110,17 @@ def template_sections(facts: dict) -> dict[str, list[str]]:
     }
 
 
+def as_of_line(facts: dict) -> str | None:
+    """ "Tình trạng tính đến 16:05 06/12/2026" in business time; None when the facts carry no timestamp."""
+    if not facts.get("as_of"):
+        return None
+    moment = datetime.fromisoformat(facts["as_of"]).astimezone(business_tz())
+    return f"Tình trạng tính đến {moment:%H:%M %d/%m/%Y}."
+
+
 def render(facts: dict, sections: dict[str, list[str]], note: str | None = None) -> str:
     i = facts["incident"]
-    lines = [f"BÁO CÁO NHÁP — {i['code']}: {i['title']}", *([note] if note else [])]
+    lines = [f"BÁO CÁO NHÁP — {i['code']}: {i['title']}", *filter(None, [as_of_line(facts), note])]
     for heading, body in sections.items():
         lines += ["", heading, *body]
     return "\n".join(lines)

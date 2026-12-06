@@ -4,9 +4,9 @@
 
 import uuid
 from datetime import date, datetime
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from app.models.enums import ComplaintChannel, MealSlot
 
@@ -39,6 +39,7 @@ class ComplaintOut(_Read):
     sla_due_at: datetime
     sla_breached: bool
     created_at: datetime
+    file_ids: list[uuid.UUID] = Field(default_factory=list, description="Photos sent with the complaint")
 
 
 class ClusterSuggestion(BaseModel):
@@ -49,6 +50,8 @@ class ClusterSuggestion(BaseModel):
     n_points: int
     complaint_ids: list[uuid.UUID]
     upstream: list[dict[str, Any]] = Field(description="Lots and intermediate batches behind this batch")
+    open_incident_id: uuid.UUID | None = Field(None, description="Not-closed incident that already holds some of them")
+    open_incident_code: str | None = None
 
 
 class SuspectRef(BaseModel):
@@ -59,6 +62,10 @@ class SuspectRef(BaseModel):
 class IncidentIn(BaseModel):
     title: str = Field(min_length=3, max_length=300)
     complaint_ids: list[uuid.UUID] = []
+
+
+class AttachComplaintsIn(BaseModel):
+    complaint_ids: list[uuid.UUID] = Field(min_length=1, max_length=50)
 
 
 class ConfirmSuspectsIn(BaseModel):
@@ -85,6 +92,12 @@ class CloseRequestIn(BaseModel):
     note: str = Field("", max_length=2000)
 
 
+class RejectCloseIn(BaseModel):
+    """Rejecting needs a reason the requester can act on."""
+
+    note: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)]
+
+
 class CloseRequestOut(_Read):
     id: uuid.UUID
     incident_id: uuid.UUID
@@ -94,6 +107,7 @@ class CloseRequestOut(_Read):
     status: str
     decided_by: str | None
     decided_at: datetime | None
+    decision_note: str | None = None
 
 
 class IncidentOut(_Read):

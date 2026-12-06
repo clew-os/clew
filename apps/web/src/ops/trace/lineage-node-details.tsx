@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { LineageNode } from "@clew/api-client";
 import { Button, Card } from "../../components/ui-primitives";
+import { formatServiceDate } from "../../lib/format-date-vi";
 import { NODE_TYPE_LABELS_VI, mealSlotLabel } from "../../lib/labels-vi";
-import { NodeStateBadge } from "./lineage-table";
+import { NodeStateBadge, statusText } from "./lineage-table";
 
 /** Details of the clicked node, plus "trace from here" to re-root the walk on it. */
 export function LineageNodeDetails({ node, onReroot }: { node: LineageNode; onReroot: (node: LineageNode) => void }) {
@@ -17,12 +18,12 @@ export function LineageNodeDetails({ node, onReroot }: { node: LineageNode; onRe
         {node.status && (
           <>
             <dt className="text-slate-600">Trạng thái</dt>
-            <dd>{node.status}</dd>
+            <dd>{statusText(node)}</dd>
           </>
         )}
         {node.portions != null && (
           <>
-            <dt className="text-slate-600">Số suất đã giao</dt>
+            <dt className="text-slate-600">Số suất đã tới khách</dt>
             <dd>{node.portions}</dd>
           </>
         )}
@@ -36,7 +37,7 @@ export function LineageNodeDetails({ node, onReroot }: { node: LineageNode; onRe
           <>
             <dt className="text-slate-600">Bữa ăn</dt>
             <dd>
-              {node.service_date}
+              {formatServiceDate(node.service_date)}
               {node.meal_slot && `, ${mealSlotLabel(node.meal_slot).toLowerCase()}`}
             </dd>
           </>

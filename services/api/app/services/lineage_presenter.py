@@ -106,6 +106,9 @@ def _locked(session: Session, result: LineageResult) -> set[NodeRef]:
     return {NodeRef(t, i) for t, i in rows}
 
 
+LEFT_KITCHEN = ("dispatched", "delivered")  # only these trucks reached a customer
+
+
 def _portions_per_point(session: Session, result: LineageResult) -> dict[uuid.UUID, int]:
     batches, shipments = result.ids("batch"), result.ids("shipment")
     if not batches or not shipments:
@@ -113,7 +116,11 @@ def _portions_per_point(session: Session, result: LineageResult) -> dict[uuid.UU
     rows = session.execute(
         select(Shipment.delivery_point_id, func.sum(ShipmentItem.portions))
         .join(ShipmentItem, ShipmentItem.shipment_id == Shipment.id)
-        .where(Shipment.id.in_(shipments), ShipmentItem.batch_id.in_(batches))
+        .where(
+            Shipment.id.in_(shipments),
+            ShipmentItem.batch_id.in_(batches),
+            Shipment.status.in_(LEFT_KITCHEN),  # a held, disposed or waiting truck delivered nothing
+        )
         .group_by(Shipment.delivery_point_id)
     )
     totals: dict[uuid.UUID, int] = defaultdict(int)

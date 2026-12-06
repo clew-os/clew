@@ -40,6 +40,28 @@ export const useApproveClose = () =>
     unwrap(api.POST("/api/v1/close-requests/{request_id}/approve", { params: { path: { request_id: requestId } } })),
   );
 
+/** The approver disagrees: the incident stays open and QA reads the note before asking again. */
+export const useRejectClose = () =>
+  useWrite((v: { requestId: string; note: string }) =>
+    unwrap(
+      api.POST("/api/v1/close-requests/{request_id}/reject", {
+        params: { path: { request_id: v.requestId } },
+        body: { note: v.note },
+      }),
+    ),
+  );
+
+/** New open complaints join an incident that is already open (the server refuses taken ones). */
+export const useAttachComplaints = () =>
+  useWrite((v: { incidentId: string; complaintIds: string[] }) =>
+    unwrap(
+      api.POST("/api/v1/incidents/{incident_id}/complaints", {
+        params: { path: { incident_id: v.incidentId } },
+        body: { complaint_ids: v.complaintIds },
+      }),
+    ),
+  );
+
 export const useRequestReportDraft = () =>
   useWrite((incidentId: string) =>
     unwrap(api.POST("/api/v1/incidents/{incident_id}/report-draft", { params: { path: { incident_id: incidentId } } })),

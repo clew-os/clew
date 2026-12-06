@@ -121,7 +121,7 @@ export function TracePage() {
                   <div className="flex flex-wrap items-center gap-3">
                     <p className="text-lg">
                       <strong>{result.nodes.length}</strong> nút, <strong className={stats.locked ? "text-red-800" : ""}>{stats.locked}</strong> đang khóa,{" "}
-                      <strong>{stats.held}</strong> chuyến đang bị giữ, <strong>{stats.recall}</strong> cần thu hồi, <strong>{stats.portions}</strong> suất đã tới khách.
+                      <strong>{stats.held}</strong> chuyến đang bị giữ, <strong>{stats.disposed}</strong> chuyến đã hủy tại bếp, <strong>{stats.recall}</strong> cần thu hồi, <strong>{stats.portions}</strong> suất đã tới khách.
                     </p>
                     <div role="tablist" aria-label="Kiểu hiển thị" className="inline-flex overflow-hidden rounded-xl ring-1 ring-slate-400">
                       {(["graph", "table"] as const).map((v) => (

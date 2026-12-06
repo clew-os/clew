@@ -18,6 +18,7 @@ from app.core.business_time import service_date
 from app.models.platform import AuditEvent
 from tests.integration.conftest import owner_execute
 from tests.integration.gateway_tokens import GATEWAY, auth, user_token
+from tests.integration.recall_scene import approve_report
 
 pytestmark = pytest.mark.integration
 
@@ -128,6 +129,7 @@ def test_disposed_shipment_can_never_be_dispatched(make_shipment):
 def test_closing_an_unrelated_incident_leaves_held_food_held_and_disposal_still_works(make_shipment):
     shipment = make_shipment()
     incident = ok(call("POST", "/incidents", "qa-lan", json={"title": "Disposal probe"}), 201)
+    approve_report(incident["id"])
     request = ok(call("POST", f"/incidents/{incident['id']}/close-requests", "qa-lan", json={}), 201)
     assert ok(call("POST", f"/close-requests/{request['id']}/approve", "approver-ha"))["status"] == "closed"
 

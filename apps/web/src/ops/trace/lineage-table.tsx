@@ -2,13 +2,22 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { Lineage, LineageNode } from "@clew/api-client";
 import { Badge } from "../../components/ui-primitives";
-import { BATCH_STATUS_LABELS_VI, NODE_TYPE_LABELS_VI, SHIPMENT_STATUS_LABELS_VI } from "../../lib/labels-vi";
+import {
+  BATCH_STATUS_LABELS_VI,
+  LOT_STATUS_LABELS_VI,
+  NODE_TYPE_LABELS_VI,
+  SHIPMENT_STATUS_LABELS_VI,
+  SUPPLIER_STATUS_LABELS_VI,
+} from "../../lib/labels-vi";
 import { nodeKey, visualOf } from "./lineage-elements";
 
-function statusText(node: LineageNode): string {
+/** The node's status in Vietnamese (never the raw English value). */
+export function statusText(node: LineageNode): string {
   if (!node.status) return "";
   if (node.type === "batch") return BATCH_STATUS_LABELS_VI[node.status] ?? node.status;
   if (node.type === "shipment") return SHIPMENT_STATUS_LABELS_VI[node.status] ?? node.status;
+  if (node.type === "lot") return LOT_STATUS_LABELS_VI[node.status] ?? node.status;
+  if (node.type === "supplier") return SUPPLIER_STATUS_LABELS_VI[node.status] ?? node.status;
   return node.status;
 }
 

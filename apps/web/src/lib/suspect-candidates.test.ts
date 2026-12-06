@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { ClusterSuggestion, Complaint, LineageNode } from "@clew/api-client";
 import { describe, expect, it } from "vitest";
-import { candidateNodes, openComplaintIds, suggestionForComplaints } from "./suspect-candidates";
+import { candidateKey, candidateNodes, candidatesFromSuspects, openComplaintIds, pickedCandidates } from "./suspect-candidates";
 
 const node = (type: LineageNode["type"], id: string, label: string, locked = false): LineageNode => ({
   type,
@@ -31,17 +31,29 @@ describe("candidateNodes", () => {
       node("asset", "a1", "Tủ mát"),
       node("lot", "l1", "duplicate"),
     ]);
-    expect(candidateNodes(s).map((c) => `${c.type}:${c.id}`)).toEqual(["batch:b1", "lot:l1", "supplier:s1"]);
+    expect(candidateNodes(s).map(candidateKey)).toEqual(["batch:b1", "lot:l1", "supplier:s1"]);
     expect(candidateNodes(s)[1]?.locked).toBe(true);
   });
 });
 
-describe("suggestionForComplaints", () => {
-  it("picks the suggestion with the largest overlap", () => {
-    const a = suggestion("a", ["c1"]);
-    const b = suggestion("b", ["c1", "c2", "c3"]);
-    expect(suggestionForComplaints([a, b], ["c2", "c3"])?.batch_id).toBe("b");
-    expect(suggestionForComplaints([a, b], ["zzz"])).toBeUndefined();
+describe("candidatesFromSuspects", () => {
+  it("offers every suspect batch, not only the first, and lists a shared supplier once", () => {
+    const shared = node("supplier", "s1", "NCC-02");
+    const a = suggestion("a", ["c1"], [node("lot", "l1", "LOT-A"), shared]);
+    const b = suggestion("b", ["c2"], [node("lot", "l2", "LOT-B"), shared]);
+    expect(candidatesFromSuspects([a, b]).map(candidateKey)).toEqual(["batch:a", "lot:l1", "supplier:s1", "batch:b", "lot:l2"]);
+  });
+
+  it("is empty when the incident has no suspects", () => {
+    expect(candidatesFromSuspects([])).toEqual([]);
+  });
+});
+
+describe("pickedCandidates", () => {
+  it("keeps what was ticked in list order", () => {
+    const all = candidateNodes(suggestion("b1", [], [node("lot", "l1", "LOT-1")]));
+    expect(pickedCandidates(all, new Set(["lot:l1"])).map(candidateKey)).toEqual(["lot:l1"]);
+    expect(pickedCandidates(all, new Set())).toEqual([]);
   });
 });
 

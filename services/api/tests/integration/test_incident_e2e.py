@@ -12,6 +12,7 @@ import pytest
 
 from app.core.business_time import service_date
 from tests.integration.gateway_tokens import GATEWAY, auth, user_token
+from tests.integration.recall_scene import approve_report
 
 pytestmark = pytest.mark.integration
 
@@ -102,6 +103,10 @@ def test_incident_scene(scene):
     assert blocked.status_code == 422
     assert {v["code"] for v in blocked.json()["error"]["details"]["violations"]} >= {"P3_SHIPMENT_HELD"}
 
+    # P5: no close request before the report is approved
+    refused = call("POST", f"/incidents/{incident['id']}/close-requests", "qa-lan", json={"note": "Đã xử lý"})
+    assert refused.status_code == 422 and refused.json()["error"]["code"] == "P5_REPORT_NOT_APPROVED"
+    approve_report(incident["id"])
     request = ok(call("POST", f"/incidents/{incident['id']}/close-requests", "qa-lan", json={"note": "Đã xử lý"}), 201)
     assert call("POST", f"/close-requests/{request['id']}/approve", "chef-hung").status_code == 403
     closed = ok(call("POST", f"/close-requests/{request['id']}/approve", "approver-ha"))
@@ -113,6 +118,7 @@ def test_incident_scene(scene):
 
 def test_requester_cannot_approve_own_close_request():
     incident = ok(call("POST", "/incidents", "approver-ha", json={"title": "Four-eyes probe"}), 201)
+    approve_report(incident["id"])
     request = ok(call("POST", f"/incidents/{incident['id']}/close-requests", "approver-ha", json={}), 201)
     res = call("POST", f"/close-requests/{request['id']}/approve", "approver-ha")
     assert res.status_code == 422
@@ -121,8 +127,10 @@ def test_requester_cannot_approve_own_close_request():
 
 def test_rejected_close_request_keeps_the_incident_open():
     incident = ok(call("POST", "/incidents", "qa-lan", json={"title": "Reject probe"}), 201)
+    approve_report(incident["id"])
     request = ok(call("POST", f"/incidents/{incident['id']}/close-requests", "qa-lan", json={}), 201)
-    assert call("POST", f"/close-requests/{request['id']}/reject", "qa-lan", json={}).status_code == 403
+    assert call("POST", f"/close-requests/{request['id']}/reject", "qa-lan", json={"note": "x"}).status_code == 403
+    assert call("POST", f"/close-requests/{request['id']}/reject", "approver-ha", json={}).status_code == 422  # note
     rejected = ok(call("POST", f"/close-requests/{request['id']}/reject", "approver-ha", json={"note": "Thiếu mẫu"}))
     assert rejected["status"] == "rejected" and rejected["decided_by"] == "approver-ha"
     assert call("POST", f"/close-requests/{request['id']}/approve", "approver-ha").status_code == 409

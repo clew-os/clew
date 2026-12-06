@@ -58,6 +58,11 @@ describe("buildElements", () => {
 
 describe("summarize", () => {
   it("counts locked, held and recall nodes and affected portions", () => {
-    expect(summarize(lineage)).toEqual({ locked: 2, held: 1, recall: 1, portions: 120 });
+    expect(summarize(lineage)).toEqual({ locked: 2, held: 1, disposed: 0, recall: 1, portions: 120 });
+  });
+
+  it("does not count a disposed truck as held", () => {
+    const withDisposed: Lineage = { ...lineage, nodes: [...lineage.nodes, node("shipment", "s3", { status: "disposed" })] };
+    expect(summarize(withDisposed)).toMatchObject({ held: 1, disposed: 1 });
   });
 });

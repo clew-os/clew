@@ -14,12 +14,13 @@ from sqlalchemy.orm import Session
 from app.core.audit_hash_chain import append_audit
 from app.core.business_time import utcnow
 from app.core.database import get_or_404
-from app.core.errors import AppError
+from app.core.errors import AppError, not_found
 from app.core.outbox import emit
 from app.core.principal import Principal
 from app.core.reason_codes import ReasonCode
 from app.models.enums import CloseRequestStatus, ComplaintStatus, IncidentStatus
 from app.models.incident import Complaint, Incident, IncidentCloseRequest, IncidentComplaint
+from app.rules.incident_rules import check_close_request
 from app.rules.rule_result import RuleResult
 from app.schemas.incident import ConfirmSuspectsIn, IncidentIn
 from app.services import lock_service
@@ -32,12 +33,33 @@ def _require_open(incident: Incident) -> None:
         raise AppError(409, ReasonCode.INCIDENT_CLOSED, "Incident is closed")
 
 
+def _claim_open_complaints(session: Session, complaint_ids: list[uuid.UUID]) -> list[Complaint]:
+    """Lock the complaints (so two sessions cannot both take them) and require every one to be open."""
+    wanted = list(dict.fromkeys(complaint_ids))  # a repeated id would break the (incident, complaint) key
+    if not wanted:
+        return []
+    found = session.scalars(select(Complaint).where(Complaint.id.in_(wanted)).order_by(Complaint.id).with_for_update())
+    complaints = {c.id: c for c in found}
+    if len(complaints) != len(wanted):
+        raise not_found("complaint")
+    taken = [c.code for c in complaints.values() if c.status != ComplaintStatus.OPEN]
+    if taken:
+        raise AppError(
+            409,
+            ReasonCode.COMPLAINT_NOT_OPEN,
+            "Some complaints already belong to an incident or are resolved",
+            details={"complaints": sorted(taken)},
+        )
+    return [complaints[i] for i in wanted]
+
+
 def open_incident(session: Session, principal: Principal, req: IncidentIn) -> Incident:
+    complaints = _claim_open_complaints(session, req.complaint_ids)
     seq = session.scalar(text("SELECT nextval('incident_code_seq')"))  # race-free numbering
     incident = Incident(code=f"INC-{seq:03d}", title=req.title, opened_by=principal.username, suspects=[])
     session.add(incident)
     session.flush()
-    for complaint in session.scalars(select(Complaint).where(Complaint.id.in_(req.complaint_ids))):
+    for complaint in complaints:
         session.add(IncidentComplaint(incident_id=incident.id, complaint_id=complaint.id))
         complaint.status = ComplaintStatus.LINKED
     append_audit(
@@ -46,9 +68,31 @@ def open_incident(session: Session, principal: Principal, req: IncidentIn) -> In
         action="incident.opened",
         entity_type="incident",
         entity_id=incident.id,
-        payload={"code": incident.code, "complaints": req.complaint_ids},
+        payload={"code": incident.code, "complaints": [c.id for c in complaints]},
     )
     emit(session, "incident.opened", {"incident_id": incident.id}, aggregate_type="incident", aggregate_id=incident.id)
+    session.commit()
+    return incident
+
+
+def attach_complaints(
+    session: Session, principal: Principal, incident_id: uuid.UUID, complaint_ids: list[uuid.UUID]
+) -> Incident:
+    """New complaints about the same outbreak join the incident that is already open."""
+    incident = get_or_404(session, Incident, incident_id, "incident", for_update=True)
+    _require_open(incident)
+    complaints = _claim_open_complaints(session, complaint_ids)
+    for complaint in complaints:
+        session.add(IncidentComplaint(incident_id=incident.id, complaint_id=complaint.id))
+        complaint.status = ComplaintStatus.LINKED
+    append_audit(
+        session,
+        actor=principal.username,
+        action="incident.complaints_linked",
+        entity_type="incident",
+        entity_id=incident.id,
+        payload={"code": incident.code, "complaints": [c.id for c in complaints]},
+    )
     session.commit()
     return incident
 
@@ -84,6 +128,13 @@ def request_close(session: Session, principal: Principal, incident_id: uuid.UUID
     )
     if pending:
         raise AppError(409, ReasonCode.CLOSE_REQUEST_PENDING, "A close request is already pending")
+    enforce(  # P5: the approved report comes first; it is frozen, so it must describe the state being closed
+        session,
+        check_close_request(incident.code, incident.report_final is not None),
+        principal,
+        "incident",
+        incident.id,
+    )
     request = IncidentCloseRequest(incident_id=incident.id, requested_by=principal.username, note=note)
     session.add(request)
     session.flush()
@@ -137,6 +188,7 @@ def reject_close(session: Session, principal: Principal, request_id: uuid.UUID, 
     if request.status != CloseRequestStatus.PENDING:
         raise AppError(409, ReasonCode.CONFLICT, f"Close request is {request.status}")
     request.status, request.decided_by, request.decided_at = CloseRequestStatus.REJECTED, principal.username, utcnow()
+    request.decision_note = note
     append_audit(
         session,
         actor=principal.username,

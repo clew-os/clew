@@ -38,10 +38,11 @@ export function buildElements(lineage: Lineage): ElementDefinition[] {
   return [...nodes, ...edges];
 }
 
-/** Counts for the summary line above the result. */
-export function summarize(lineage: Lineage): { locked: number; held: number; recall: number; portions: number } {
+/** Counts for the summary line above the result (a disposed truck is counted apart from the held ones). */
+export function summarize(lineage: Lineage): { locked: number; held: number; disposed: number; recall: number; portions: number } {
   let locked = 0;
   let held = 0;
+  let disposed = 0;
   let recall = 0;
   let portions = 0;
   for (const n of lineage.nodes) {
@@ -49,7 +50,8 @@ export function summarize(lineage: Lineage): { locked: number; held: number; rec
     if (v === "locked") locked++;
     else if (v === "held") held++;
     else if (v === "recall") recall++;
+    else if (n.type === "shipment" && n.status === "disposed") disposed++; // destroyed in the kitchen: not "held" any more
     if (n.type === "delivery_point") portions += n.portions ?? 0;
   }
-  return { locked, held, recall, portions };
+  return { locked, held, disposed, recall, portions };
 }

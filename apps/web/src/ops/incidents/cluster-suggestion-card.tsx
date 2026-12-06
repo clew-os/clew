@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { ClusterSuggestion, Complaint } from "@clew/api-client";
 import { Link, useNavigate } from "react-router";
-import { useOpenIncident } from "../../api/incident-mutations";
+import { useAttachComplaints, useOpenIncident } from "../../api/incident-mutations";
 import { canDo } from "../../auth/roles";
 import { currentSession } from "../../auth/keycloak-session";
 import { Badge, Button, Card } from "../../components/ui-primitives";
@@ -13,9 +13,11 @@ import { openComplaintIds } from "../../lib/suspect-candidates";
 export function ClusterSuggestionCard({ suggestion, complaints }: { suggestion: ClusterSuggestion; complaints: Complaint[] }) {
   const navigate = useNavigate();
   const open = useOpenIncident();
+  const attach = useAttachComplaints();
   const fresh = openComplaintIds(suggestion, complaints);
   const lots = suggestion.upstream.filter((n) => n.type === "lot");
   const mayOpen = canDo(currentSession().roles, "openIncident");
+  const incidentId = suggestion.open_incident_id;
 
   return (
     <Card
@@ -38,7 +40,16 @@ export function ClusterSuggestionCard({ suggestion, complaints }: { suggestion: 
           Xem truy vết mẻ
         </Link>
         {mayOpen &&
-          (fresh.length > 0 ? (
+          (fresh.length === 0 ? (
+            <span className="text-base text-slate-600">Các phản ánh này đã được gắn vào sự cố.</span>
+          ) : incidentId ? (
+            <Button
+              busy={attach.isPending}
+              onClick={() => attach.mutate({ incidentId, complaintIds: fresh }, { onSuccess: () => navigate(`/ops/incidents/${incidentId}`) })}
+            >
+              Gắn {fresh.length} phản ánh mới vào {suggestion.open_incident_code}
+            </Button>
+          ) : (
             <Button
               variant="danger"
               busy={open.isPending}
@@ -51,12 +62,10 @@ export function ClusterSuggestionCard({ suggestion, complaints }: { suggestion: 
             >
               Mở sự cố ({fresh.length} phản ánh mới)
             </Button>
-          ) : (
-            <span className="text-base text-slate-600">Các phản ánh này đã được gắn vào sự cố.</span>
           ))}
       </div>
       <div className="mt-3">
-        <ViolationBanner error={open.error} />
+        <ViolationBanner error={open.error ?? attach.error} />
       </div>
     </Card>
   );

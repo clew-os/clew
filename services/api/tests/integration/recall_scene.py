@@ -121,6 +121,9 @@ def drop_recall_scene(owner_engine, scene: Scene) -> None:
     shipments, points = [*scene.held, *scene.dispatched], list(scene.codes_by_point)
     with owner_engine.begin() as conn:
         for sql in (
+            "DELETE FROM incident_complaint WHERE complaint_id IN "
+            "(SELECT id FROM complaint WHERE delivery_point_id = ANY(:points))",
+            "DELETE FROM complaint WHERE delivery_point_id = ANY(:points)",
             "DELETE FROM recall_notice WHERE delivery_point_id = ANY(:points)",
             "DELETE FROM shipment_item WHERE shipment_id = ANY(:shipments)",
             "DELETE FROM shipment WHERE id = ANY(:shipments)",
@@ -179,7 +182,15 @@ def incident_detail(incident_id: str) -> dict:
     return ok(call("GET", f"/incidents/{incident_id}", "qa-lan"))
 
 
+def approve_report(incident_id: str) -> None:
+    """P5: an incident closes only with an approved report. A short QA-written text is enough here."""
+    if incident_detail(incident_id)["report_final"] is None:
+        ok(call("PUT", f"/incidents/{incident_id}/report", "qa-lan", json={"text": "Báo cáo kiểm thử"}))
+        ok(call("POST", f"/incidents/{incident_id}/report/approve", "qa-lan"))
+
+
 def close_incident(incident_id: str) -> None:
-    """Four-eyes close: releases the locks and ends the Flowable process."""
+    """Report first, then the four-eyes close: releases the locks and ends the Flowable process."""
+    approve_report(incident_id)
     request = ok(call("POST", f"/incidents/{incident_id}/close-requests", "qa-lan", json={"note": "test"}), 201)
     assert ok(call("POST", f"/close-requests/{request['id']}/approve", "approver-ha"))["status"] == "closed"

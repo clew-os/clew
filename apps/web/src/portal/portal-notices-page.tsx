@@ -7,15 +7,16 @@ import { QueryBoundary } from "../components/query-boundary";
 import { Badge, Button, PageTitle } from "../components/ui-primitives";
 import { ViolationBanner } from "../components/violation-banner";
 import { useBusinessClock } from "../layout/business-clock";
-import { mealSlotLabel } from "../lib/labels-vi";
+import { formatServiceDate } from "../lib/format-date-vi";
+import { mealSlotLabel, portalNoticeLabel } from "../lib/labels-vi";
 
 function ShipmentLine({ s }: { s: NoticeShipment }) {
   const recall = s.action === "recall";
   return (
     <li className={`rounded-lg p-3 ${recall ? "bg-red-50" : "bg-yellow-50"}`}>
       <p className="flex flex-wrap items-center gap-2 text-lg font-semibold">
-        <Badge tone={recall ? "red" : "yellow"}>{recall ? "Thu hồi - không sử dụng" : "Tạm giữ tại bếp - chưa giao"}</Badge>
-        {s.service_date}, {mealSlotLabel(s.meal_slot).toLowerCase()}
+        <Badge tone={recall ? "red" : "yellow"}>{portalNoticeLabel(s.action, s.status)}</Badge>
+        {formatServiceDate(s.service_date)}, {mealSlotLabel(s.meal_slot).toLowerCase()}
       </p>
       <p className="text-base text-slate-700">Chuyến {s.shipment}</p>
       <ul className="mt-1 text-lg">
