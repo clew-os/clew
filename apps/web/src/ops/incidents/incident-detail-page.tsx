@@ -13,6 +13,7 @@ import { INCIDENT_STATUS_LABELS_VI, mealSlotLabel } from "../../lib/labels-vi";
 import { candidateNodes, suggestionForComplaints } from "../../lib/suspect-candidates";
 import { AffectedShipmentsCard } from "./affected-shipments-card";
 import { CloseIncidentPanel } from "./close-incident-panel";
+import { CustomerMessageCard } from "./customer-message-card";
 import { EscalatedBadge } from "./incident-card";
 import { IncidentReportPanel } from "./incident-report-panel";
 import { SuspectConfirmPanel } from "./suspect-confirm-panel";
@@ -91,6 +92,7 @@ export function IncidentDetailPage() {
               <AffectedShipmentsCard incident={inc} />
               <CloseIncidentPanel incident={inc} />
               <IncidentReportPanel incident={inc} onPoll={setPollMs} />
+              <CustomerMessageCard incidentId={inc.id} />
             </div>
           </>
         );

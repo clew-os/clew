@@ -3,11 +3,15 @@
 import type { DeliveryPoint, MealSlot } from "@clew/api-client";
 import { useState } from "react";
 import { useCreateComplaint } from "../../api/incident-mutations";
-import { Button, Card, Field, inputClass } from "../../components/ui-primitives";
+import { Badge, Button, Card, Field, inputClass } from "../../components/ui-primitives";
 import { ViolationBanner } from "../../components/violation-banner";
 import { useBusinessClock } from "../../layout/business-clock";
+import { type AiField, toAiFill, withoutAiMark } from "../../lib/complaint-ai-fill";
 import { parseDecimal } from "../../lib/decimal";
 import { MEAL_SLOTS, MEAL_SLOT_LABELS_VI } from "../../lib/labels-vi";
+import { canDo } from "../../auth/roles";
+import { currentSession } from "../../auth/keycloak-session";
+import { ComplaintAiPaste } from "./complaint-ai-paste";
 
 /** Intake of a complaint received by phone or at the CSKH desk (customers use the portal instead). */
 export function ComplaintIntakeForm({ points }: { points: DeliveryPoint[] }) {
@@ -20,6 +24,11 @@ export function ComplaintIntakeForm({ points }: { points: DeliveryPoint[] }) {
   const [affected, setAffected] = useState("");
   const [description, setDescription] = useState("");
   const [localError, setLocalError] = useState<string>();
+  const [aiFilled, setAiFilled] = useState<AiField[]>([]);
+  const [aiMissing, setAiMissing] = useState<string[]>([]);
+  const mayUseAi = canDo(currentSession().roles, "complaintAiFill");
+  const aiMark = (f: AiField) => (aiFilled.includes(f) ? <Badge tone="yellow">AI điền - kiểm tra lại</Badge> : undefined);
+  const edited = (f: AiField) => setAiFilled((cur) => withoutAiMark(cur, f));
 
   function submit() {
     const count = affected.trim() === "" ? 0 : parseDecimal(affected);
@@ -28,16 +37,31 @@ export function ComplaintIntakeForm({ points }: { points: DeliveryPoint[] }) {
     setLocalError(undefined);
     create.mutate(
       { delivery_point_id: pointId, channel, service_date: day, meal_slot: slot, affected_count: count, description },
-      { onSuccess: () => { setPointId(""); setAffected(""); setDescription(""); } },
+      { onSuccess: () => { setPointId(""); setAffected(""); setDescription(""); setAiFilled([]); setAiMissing([]); } },
     );
   }
 
   return (
     <Card title="Ghi nhận phản ánh mới">
+      {mayUseAi && (
+        <ComplaintAiPaste
+          missing={aiMissing}
+          onResult={(result, pasted) => {
+            const fill = toAiFill(result, points.map((p) => p.id));
+            if (fill.point !== undefined) setPointId(fill.point);
+            if (fill.day !== undefined) setDay(fill.day);
+            if (fill.slot) setSlot(fill.slot);
+            if (fill.affected !== undefined) setAffected(fill.affected);
+            setDescription(pasted); // the original text is the evidence, never an AI rewrite
+            setAiFilled(fill.filled);
+            setAiMissing(fill.missing);
+          }}
+        />
+      )}
       <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-4">
         <div className="md:col-span-2">
-          <Field label="Điểm giao">
-            <select className={inputClass} value={pointId} onChange={(e) => setPointId(e.target.value)}>
+          <Field label="Điểm giao" hint={aiMark("point")}>
+            <select className={inputClass} value={pointId} onChange={(e) => { setPointId(e.target.value); edited("point"); }}>
               <option value="">- Chọn điểm giao -</option>
               {points.map((p) => (
                 <option key={p.id} value={p.id}>
@@ -53,14 +77,14 @@ export function ComplaintIntakeForm({ points }: { points: DeliveryPoint[] }) {
             <option value="cskh">CSKH trực tiếp</option>
           </select>
         </Field>
-        <Field label="Số người bị ảnh hưởng">
-          <input className={inputClass} inputMode="numeric" value={affected} onChange={(e) => setAffected(e.target.value)} placeholder="0" />
+        <Field label="Số người bị ảnh hưởng" hint={aiMark("affected")}>
+          <input className={inputClass} inputMode="numeric" value={affected} onChange={(e) => { setAffected(e.target.value); edited("affected"); }} placeholder="0" />
         </Field>
-        <Field label="Ngày phục vụ">
-          <input className={inputClass} type="date" value={day} onChange={(e) => setDay(e.target.value)} />
+        <Field label="Ngày phục vụ" hint={aiMark("day")}>
+          <input className={inputClass} type="date" value={day} onChange={(e) => { setDay(e.target.value); edited("day"); }} />
         </Field>
-        <Field label="Bữa ăn">
-          <select className={inputClass} value={slot} onChange={(e) => setSlot(e.target.value as MealSlot)}>
+        <Field label="Bữa ăn" hint={aiMark("slot")}>
+          <select className={inputClass} value={slot} onChange={(e) => { setSlot(e.target.value as MealSlot); edited("slot"); }}>
             {MEAL_SLOTS.map((s) => (
               <option key={s} value={s}>
                 {MEAL_SLOT_LABELS_VI[s]}

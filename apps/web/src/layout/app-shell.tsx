@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { NavLink, Outlet } from "react-router";
 import { useWhoAmI } from "../api/read-queries";
-import { type AppArea, canDo, roleLabelsVi } from "../auth/roles";
+import { type ActionName, type AppArea, canDo, roleLabelsVi } from "../auth/roles";
 import { currentSession, logout } from "../auth/keycloak-session";
 import { Badge, Button } from "../components/ui-primitives";
 import { QueryBoundary } from "../components/query-boundary";
@@ -16,7 +16,7 @@ interface NavItem {
   /** Match only the exact path (for index routes). */
   end?: boolean;
   /** Hide the link from roles that may not use the screen. */
-  needs?: "viewAudit";
+  needs?: ActionName;
 }
 
 const OPS_NAV: readonly NavItem[] = [
@@ -27,6 +27,7 @@ const OPS_NAV: readonly NavItem[] = [
   { to: "/ops/complaints", label: "Phản ánh" },
   { to: "/ops/incidents", label: "Sự cố" },
   { to: "/ops/trace", label: "Truy vết" },
+  { to: "/ops/shift-summary", label: "Tóm tắt ca", needs: "viewShiftSummary" },
   { to: "/ops/audit", label: "Kiểm toán", needs: "viewAudit" },
 ];
 

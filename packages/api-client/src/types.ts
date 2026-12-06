@@ -156,6 +156,13 @@ export interface NoticeContent {
 }
 
 export type Notice = Omit<Schemas["NoticeOut"], "content"> & { content: NoticeContent };
+export type KitchenMessage = Schemas["KitchenMessageOut"];
+
+// AI helpers: suggestions and drafts only, always reviewed by a person.
+export type ComplaintParseResult = Schemas["ParseTextOut"];
+export type CustomerMessage = Schemas["MessageOut"];
+export type ShiftSummary = Schemas["ShiftSummaryOut"];
+export type ShiftDraft = Schemas["ShiftDraftOut"];
 
 export interface ColdChainAlert {
   id: string;
