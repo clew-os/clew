@@ -54,6 +54,15 @@ def org_scope(principal: Principal) -> OrgScope:
     return OrgScope(all_orgs=False, aliases=frozenset())
 
 
+# Customers' complaint photos may show children who fell ill: only the people who handle complaints
+# and incidents see them (not the kitchen, drivers, procurement or the director).
+CUSTOMER_PHOTO_ROLES = frozenset({"cskh", "qa", "approver"})
+
+
+def sees_customer_photos(principal: Principal) -> bool:
+    return bool(principal.roles & CUSTOMER_PHOTO_ROLES)
+
+
 require_internal = require_any_role(INTERNAL_ROLES)
 require_customer = require_any_role({CUSTOMER_ROLE})
 require_sensor = require_any_role({SENSOR_ROLE})

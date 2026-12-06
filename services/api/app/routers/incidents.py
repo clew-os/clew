@@ -8,7 +8,7 @@ from fastapi import Depends, Query
 from sqlalchemy import select
 
 from app.core.authentication import CurrentPrincipal
-from app.core.authorization import internal_router, require_any_role
+from app.core.authorization import internal_router, require_any_role, sees_customer_photos
 from app.core.database import DbSession, get_or_404
 from app.models.enums import ComplaintStatus
 from app.models.incident import Complaint, Incident
@@ -43,11 +43,12 @@ def create_complaint(req: ComplaintIn, session: DbSession, principal: CurrentPri
 
 
 @router.get("/complaints", response_model=list[ComplaintOut])
-def list_complaints(session: DbSession, status: ComplaintStatus | None = None):
+def list_complaints(session: DbSession, principal: CurrentPrincipal, status: ComplaintStatus | None = None):
     query = select(Complaint).order_by(Complaint.created_at.desc()).limit(200)
     if status:
         query = query.where(Complaint.status == status)
-    return session.scalars(query).all()
+    photos = sees_customer_photos(principal)
+    return [ComplaintOut.for_viewer(c, photos=photos) for c in session.scalars(query)]
 
 
 @router.get("/complaints/cluster-suggestions", response_model=list[ClusterSuggestion])
@@ -68,8 +69,9 @@ def open_incident(req: IncidentIn, session: DbSession, principal: CurrentPrincip
 
 
 @router.get("/incidents/{incident_id}", response_model=IncidentDetailOut)
-def get_incident(incident_id: uuid.UUID, session: DbSession):
-    return incident_detail(session, get_or_404(session, Incident, incident_id, "incident"))
+def get_incident(incident_id: uuid.UUID, session: DbSession, principal: CurrentPrincipal):
+    incident = get_or_404(session, Incident, incident_id, "incident")
+    return incident_detail(session, incident, photos=sees_customer_photos(principal))
 
 
 @router.get("/incidents/{incident_id}/suspects", response_model=list[ClusterSuggestion], dependencies=QA_OR_APPROVER)

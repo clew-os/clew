@@ -46,7 +46,8 @@ def affected_shipments(session: Session, incident: Incident, locks: list[Lock]) 
     ]
 
 
-def incident_detail(session: Session, incident: Incident) -> IncidentDetailOut:
+def incident_detail(session: Session, incident: Incident, *, photos: bool) -> IncidentDetailOut:
+    """`photos`: whether the caller may see customers' complaint photos (else their ids are left out)."""
     complaints = session.scalars(
         select(Complaint)
         .join(IncidentComplaint)
@@ -68,7 +69,7 @@ def incident_detail(session: Session, incident: Incident) -> IncidentDetailOut:
     return IncidentDetailOut(
         **IncidentOut.model_validate(incident).model_dump(),
         server_now=utcnow(),
-        complaints=[ComplaintOut.model_validate(c) for c in complaints],
+        complaints=[ComplaintOut.for_viewer(c, photos=photos) for c in complaints],
         locks=[LockOut.model_validate(lock) for lock in locks],
         close_requests=[CloseRequestOut.model_validate(r) for r in requests],
         notices=[

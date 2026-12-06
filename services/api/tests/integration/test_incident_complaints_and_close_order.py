@@ -186,4 +186,9 @@ def test_complaint_photos_are_listed_and_only_the_own_org_can_open_them():
     for user, status in {"truong-a": 200, "truong-b": 404}.items():
         res = httpx.get(f"{GATEWAY}/api/v1/portal/files/{photo['id']}", headers=auth(user_token(user)))
         assert res.status_code == status
-    assert httpx.get(f"{GATEWAY}/api/v1/files/{photo['id']}", headers=auth(user_token("qa-lan"))).status_code == 200
+    # Children may be in the photos: inside the company only cskh, qa and the approver see them.
+    for user, sees in {"cskh-thu": True, "qa-lan": True, "chef-hung": False, "director-nam": False}.items():
+        listed = next(c for c in ok(call("GET", "/complaints", user)) if c["id"] == created["id"])
+        assert listed["file_ids"] == ([photo["id"]] if sees else []), user
+        res = httpx.get(f"{GATEWAY}/api/v1/files/{photo['id']}", headers=auth(user_token(user)))
+        assert res.status_code == (200 if sees else 404), user

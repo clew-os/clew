@@ -4499,7 +4499,8 @@
           "sla_breached",
           "created_at"
         ],
-        "title": "ComplaintOut"
+        "title": "ComplaintOut",
+        "description": "`file_ids` is empty for callers without a customer-photo role (see authorization.sees_customer_photos)."
       },
       "ComplaintStatus": {
         "type": "string",

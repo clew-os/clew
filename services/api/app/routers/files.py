@@ -10,9 +10,9 @@ from fastapi import File, Query, UploadFile
 from pydantic import BaseModel
 
 from app.core.authentication import CurrentPrincipal
-from app.core.authorization import internal_router, org_scope, portal_router
+from app.core.authorization import internal_router, org_scope, portal_router, sees_customer_photos
 from app.core.database import DbSession
-from app.core.errors import AppError
+from app.core.errors import AppError, not_found
 from app.core.principal import Principal
 from app.core.reason_codes import ReasonCode
 from app.services import file_service
@@ -60,9 +60,10 @@ def upload_company_file(session: DbSession, principal: CurrentPrincipal, file: U
 
 @internal.get("/{file_id}")
 def download_any_file(file_id: uuid.UUID, session: DbSession, principal: CurrentPrincipal):
-    return file_service.download_response(
-        session, file_service.get_visible_file(session, file_id, org_scope(principal))
-    )
+    file = file_service.get_visible_file(session, file_id, org_scope(principal))
+    if file.owner_org_alias is not None and not sees_customer_photos(principal):
+        raise not_found("file")  # a customer's upload: 404 like any file this caller may not see
+    return file_service.download_response(session, file)
 
 
 @portal.post("", response_model=FileOut, status_code=201)

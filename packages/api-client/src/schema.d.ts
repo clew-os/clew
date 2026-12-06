@@ -1498,7 +1498,10 @@ export interface components {
              */
             description: string;
         };
-        /** ComplaintOut */
+        /**
+         * ComplaintOut
+         * @description `file_ids` is empty for callers without a customer-photo role (see authorization.sees_customer_photos).
+         */
         ComplaintOut: {
             /**
              * Id

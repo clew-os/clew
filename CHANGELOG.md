@@ -71,6 +71,9 @@ Fixes and additions after the v1.0.3 submission, found by walking the whole demo
   so QA can act on the approver's note and the closed incident matches its report.
 - Mẫu 3 is recorded under the same lock as dispatch, and refused on held trucks and trucks that left.
 - Attaching a complaint needs an incident picked from the list; there is no default any more.
+- Customers' complaint photos, which may show children, are visible inside the company only to
+  `cskh`, `qa` and `approver`; the kitchen, drivers, procurement and the director see the complaint
+  without them.
 - `make demo-preflight` keeps the laptop awake for 3 hours (it stopped when the script ended).
 
 ## [1.0.3] - 2026-12-06

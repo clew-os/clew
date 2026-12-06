@@ -25,6 +25,8 @@ class ComplaintIn(BaseModel):
 
 
 class ComplaintOut(_Read):
+    """`file_ids` is empty for callers without a customer-photo role (see authorization.sees_customer_photos)."""
+
     id: uuid.UUID
     code: str
     customer_org_id: uuid.UUID
@@ -40,6 +42,11 @@ class ComplaintOut(_Read):
     sla_breached: bool
     created_at: datetime
     file_ids: list[uuid.UUID] = Field(default_factory=list, description="Photos sent with the complaint")
+
+    @classmethod
+    def for_viewer(cls, complaint, *, photos: bool) -> "ComplaintOut":
+        out = cls.model_validate(complaint)
+        return out if photos else out.model_copy(update={"file_ids": []})
 
 
 class ClusterSuggestion(BaseModel):

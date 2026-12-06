@@ -72,7 +72,7 @@ maps each one to a Vietnamese message.
 | Customer portal | `GET`, `POST /portal/complaints`; `GET /portal/deliveries`; `GET /portal/delivery-points`; `GET /portal/notices` (with each truck's current status and the approved kitchen message); `POST /portal/notices/{notice_id}/acknowledge` |
 | Cold chain | `POST /assets/{asset_code}/readings` (sensor); `GET /coldchain/alerts`; `POST /coldchain/alerts/{alert_id}/acknowledge` (qa); `GET /coldchain/assets/{asset_code}/readings` |
 | Evidence | `GET /audit/head`; `GET /audit/verify?anchor_seq=&anchor_hash=` (qa, director, approver); `GET /forms/2/{batch_id}.pdf` (Mẫu 2); `POST /recall-drills` (qa, director) |
-| Files | `POST /files`, `GET /files/{file_id}` (company); `POST /portal/files`, `GET /portal/files/{file_id}` (customer). JPEG, PNG or PDF, checked by content (magic bytes), max 10 MiB, streamed through the API only |
+| Files | `POST /files`, `GET /files/{file_id}` (company; a customer's upload only for `cskh`, `qa`, `approver`, else `404`); `POST /portal/files`, `GET /portal/files/{file_id}` (customer). JPEG, PNG or PDF, checked by content (magic bytes), max 10 MiB, streamed through the API only |
 | Core admin (`sysadmin`) | `GET /admin/core-status`; `GET /admin/workflow`; `POST /admin/workflow/deadletter-jobs/{job_id}/retry`; `GET /admin/outbox`; `POST /admin/outbox/{event_id}/retry`; `GET /admin/gateway` (route and plugin names only, never plugin settings) |
 
 `POST /recall-drills` is a dry run: it previews the lock inside a savepoint that

@@ -166,6 +166,7 @@ and 12 for the factory in the demo) or from `COMPLAINT_SLA_OVERRIDE_MINUTES`.
 | Cold-chain alert: acknowledge | `qa` |
 | Recall drill | `qa`, `director` |
 | Audit head and verify | `qa`, `director`, `approver` |
+| Customers' complaint photos (ids in complaint lists and incident detail, and the file itself) | `cskh`, `qa`, `approver`; others get the complaint without its photo ids, and `404` on the file |
 | Any other internal read (master data, lineage, shipments, samples) | any internal role |
 
 The meal checklist `GET /api/v1/meal-services/{day}/{meal_slot}/status`
