@@ -1,8 +1,9 @@
 # SPDX-FileCopyrightText: The Clew Authors
 # SPDX-License-Identifier: Apache-2.0
 """Incident intake and close order through the gateway, on a private recall scene:
-report before close (P5), reject, one-complaint incidents, duplicate refusal and attach,
-the incident's own suspect list, complaint photos (own org only) and the trace portion count."""
+report before close (P5), reject, report reopened by a later lock, one-complaint incidents,
+duplicate refusal and attach, the incident's own suspect list, complaint photos (own org only)
+and the trace portion count."""
 
 import uuid
 from datetime import timedelta
@@ -16,10 +17,12 @@ from tests.integration.recall_scene import (
     approve_report,
     call,
     close_incident,
+    confirm_suspects,
     incident_detail,
     ok,
     open_incident,
     recall_scene,
+    wait_for,
 )
 
 pytestmark = pytest.mark.integration
@@ -134,6 +137,22 @@ def test_a_complaint_attached_after_approval_reopens_the_report_and_blocks_the_p
 
     ok(call("POST", f"/close-requests/{pending['id']}/reject", "approver-ha", json={"note": "Thiếu phản ánh mới"}))
     close_incident(incident_id)
+
+
+def test_more_suspects_locked_after_approval_reopen_the_report(scene):
+    incident = open_incident("Reopen on lock", scene)
+    approve_report(incident["id"])
+    assert incident_detail(incident["id"])["report_final"] == "Báo cáo kiểm thử"
+
+    confirm_suspects(incident["id"], scene)  # the approved text described the incident before this lock
+    detail = incident_detail(incident["id"])
+    assert detail["report_final"] is None and detail["report_draft"] == "Báo cáo kiểm thử"
+    refused = call("POST", f"/incidents/{incident['id']}/close-requests", "qa-lan", json={"note": "xong"})
+    assert refused.status_code == 422 and refused.json()["error"]["code"] == "P5_REPORT_NOT_APPROVED"
+
+    # Let the worker finish the notices for this lock before the scene's points are dropped.
+    wait_for(lambda: len(incident_detail(incident["id"])["notices"]) == scene.points, 30, "worker makes notices")
+    close_incident(incident["id"])  # approves the reopened report again, then the four-eyes close
 
 
 def test_incident_suspects_come_from_its_own_complaints_even_after_close(scene):
