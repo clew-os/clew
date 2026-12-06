@@ -132,10 +132,17 @@ clew drill run lot LOT-20261008-XUONG-LON      # recall drill, dry run
 
 - **Sensors:** `cd tools/sensor-simulator && uv run simulate_fridge.py --asset TU-MAU-01 --mode breach`
   (needs `SENSOR_GATEWAY_CLIENT_SECRET` from `.env`).
-- **AI report drafts:** `scripts/ai-up.sh` runs Ollama with Qwen3-4B on the host.
-  The model writes only the summary and suggested follow-ups; the facts sections
-  come straight from the database. Without it, drafts use a deterministic template.
-  A draft never triggers anything; QA edits and approves it.
+- **Local AI:** `scripts/ai-up.sh` runs Ollama with Qwen3-4B on the host. The same model helps
+  in four places, always as a draft that a person checks; facts and numbers come from the database
+  and the code rejects an answer that names a code or number it was not given:
+  - incident report: the model writes only the summary and suggested follow-ups;
+  - "AI điền sẵn": paste a message from a school (Zalo, phone notes) and the complaint form is
+    pre-filled; every field is checked against real delivery points, dates and meals, and the
+    original text is kept as the description;
+  - a message to customers on recall/hold notices, shown only after QA approves it;
+  - "Tóm tắt ca": a short paragraph for the director over the day's figures, which the page also
+    shows as a table.
+  Without the model everything still works: templates for the texts, and the form is filled by hand.
 
 ## Documentation
 

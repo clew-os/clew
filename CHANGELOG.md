@@ -46,6 +46,15 @@ Fixes and additions after the v1.0.3 submission, found by walking the whole demo
   (`GET /incidents/{id}/suspects`), not only within the 48 h cluster window.
 - Locking suspects asks for confirmation and says that locks lift only by a two-person close.
 - The approver can reject a close request with a note ("Từ chối").
+- Local AI, always a draft a person checks, and everything works without the model:
+  - "AI điền sẵn": paste a school's message (Zalo, phone notes) to pre-fill the complaint form;
+    every value is checked against real delivery points, dates and meals, the original text is kept
+    as the description (`POST /complaints/parse-text`, `AI_UNAVAILABLE` without the model);
+  - "Lời nhắn gửi khách hàng": QA drafts, edits and approves a short message shown on the
+    customers' recall/hold notices as "Lời nhắn từ bếp" (migration 0008);
+  - "Tóm tắt ca": the day's figures as a table plus a short paragraph for the director, in which
+    every number must come from the table.
+  The API service now also reaches Ollama (`LLM_*` settings in compose).
 
 ### Changed
 - An incident can only be closed after its report is approved (`P5_REPORT_NOT_APPROVED`); the close

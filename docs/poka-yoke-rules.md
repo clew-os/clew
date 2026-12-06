@@ -153,10 +153,12 @@ and 12 for the factory in the demo) or from `COMPLAINT_SLA_OVERRIDE_MINUTES`.
 | Delete an empty shipment that has not left and is not held | `chef`, `driver` |
 | Add batch to shipment; take it off again before the truck leaves (not when held) | `chef` |
 | Record disposal of a held shipment | `qa` |
-| Complaint intake (internal channel) | `cskh`, `qa` |
+| Complaint intake (internal channel), "AI điền sẵn" | `cskh`, `qa` |
 | Open incident (from a cluster card or from one complaint), attach open complaints to it, confirm suspects (lock), request close | `qa` |
 | Suspect candidates of an incident | `qa`, `approver` |
 | Incident report: draft, edit, approve | `qa` |
+| Message to customers on notices: draft, edit, approve | `qa` |
+| Shift summary ("Tóm tắt ca") | `director`, `qa`, `approver` |
 | Approve or reject close request | `approver` |
 | Cold-chain alert: acknowledge | `qa` |
 | Recall drill | `qa`, `director` |

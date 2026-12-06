@@ -136,10 +136,15 @@ clew drill run lot LOT-20261008-XUONG-LON      # diễn tập thu hồi, chạy 
 
 - **Cảm biến:** `cd tools/sensor-simulator && uv run simulate_fridge.py --asset TU-MAU-01 --mode breach`
   (cần `SENSOR_GATEWAY_CLIENT_SECRET` trong `.env`).
-- **Bản nháp báo cáo bằng AI:** `scripts/ai-up.sh` chạy Ollama với Qwen3-4B trên máy.
-  Mô hình chỉ viết phần tóm tắt và gợi ý việc cần làm; các mục dữ kiện lấy thẳng từ
-  cơ sở dữ liệu. Không có AI thì bản nháp dùng một mẫu cố định. Bản nháp không kích hoạt
-  việc gì; QA sửa và duyệt.
+- **AI chạy trên máy:** `scripts/ai-up.sh` chạy Ollama với Qwen3-4B trên máy. Cùng một mô hình
+  giúp ở bốn chỗ, lúc nào cũng chỉ là bản nháp để người kiểm tra; dữ kiện và con số lấy từ cơ sở
+  dữ liệu, và code loại câu trả lời nêu mã hay con số không có trong dữ kiện:
+  - báo cáo sự cố: mô hình chỉ viết phần tóm tắt và gợi ý việc cần làm;
+  - "AI điền sẵn": dán tin nhắn của trường (Zalo, ghi chú cuộc gọi), form phản ánh được điền sẵn;
+    từng ô được đối chiếu với điểm giao, ngày, bữa thật, và tin nhắn gốc giữ làm mô tả;
+  - lời nhắn gửi khách hàng trên thông báo thu hồi/tạm giữ, chỉ hiện sau khi QA duyệt;
+  - "Tóm tắt ca": một đoạn ngắn cho giám đốc về số liệu trong ngày, trang cũng hiện bảng số liệu.
+  Không có mô hình thì mọi thứ vẫn chạy: văn bản dùng mẫu cố định, form thì điền tay.
 
 ## Tài liệu
 
