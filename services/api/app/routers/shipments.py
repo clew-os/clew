@@ -47,6 +47,19 @@ def add_item(shipment_id: uuid.UUID, req: ShipmentItemIn, session: DbSession, pr
     return _one(session, shipment_id)
 
 
+@router.delete("/shipments/{shipment_id}", status_code=204, dependencies=PLANNER)
+def delete_shipment(shipment_id: uuid.UUID, session: DbSession, principal: CurrentPrincipal) -> None:
+    """A truck created by mistake: not left, not held, and already empty."""
+    dispatch_service.delete_shipment(session, principal, shipment_id)
+
+
+@router.delete("/shipments/{shipment_id}/items/{batch_id}", response_model=ShipmentOut, dependencies=CHEF)
+def remove_item(shipment_id: uuid.UUID, batch_id: uuid.UUID, session: DbSession, principal: CurrentPrincipal):
+    """Chef only; planned/ready trucks only (a held truck keeps its food)."""
+    dispatch_service.remove_item(session, principal, shipment_id, batch_id)
+    return _one(session, shipment_id)
+
+
 @router.post("/shipments/{shipment_id}/dispatch", response_model=ShipmentOut, dependencies=PLANNER)
 def dispatch(shipment_id: uuid.UUID, session: DbSession, principal: CurrentPrincipal):
     dispatch_service.dispatch(session, principal, shipment_id)

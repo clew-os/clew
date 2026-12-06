@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { type Batch, type Dish, type Shipment, toFindings } from "@clew/api-client";
 import { useEffect, useState } from "react";
-import { useDispatchShipment } from "../../api/mutations";
+import { useDeleteShipment, useDispatchShipment, useRemoveShipmentItem } from "../../api/mutations";
 import { canDo } from "../../auth/roles";
 import { currentSession } from "../../auth/keycloak-session";
 import { Badge, Button, Card } from "../../components/ui-primitives";
@@ -22,8 +22,15 @@ export function ShipmentCard(props: { shipment: Shipment; batches: Batch[]; dish
   const clock = useBusinessClock();
   const roles = currentSession().roles;
   const dispatch = useDispatchShipment();
+  const remove = useRemoveShipmentItem();
+  const deleteShipment = useDeleteShipment();
   const [checking, setChecking] = useState<string | null>(null);
   const open = OPEN.includes(shipment.status);
+  // A held truck keeps its food (the server refuses too); only a truck that has not left can change.
+  const notLeft = shipment.status === "planned" || shipment.status === "ready";
+  const editable = notLeft && canDo(roles, "removeShipmentItem");
+  // A truck created by mistake: delete it once it is empty.
+  const deletable = notLeft && shipment.items.length === 0 && canDo(roles, "planShipment");
   const blocked = shipment.blockers.length > 0;
 
   // A refusal is only true for the blockers it was about: forget it once the live blockers change.
@@ -43,7 +50,14 @@ export function ShipmentCard(props: { shipment: Shipment; batches: Batch[]; dish
       actions={<Badge tone={tone}>{SHIPMENT_STATUS_LABELS_VI[shipment.status] ?? shipment.status}</Badge>}
     >
       {shipment.items.length === 0 ? (
-        <p className="text-lg text-slate-600">Chưa có mẻ nào trên xe.</p>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-lg text-slate-600">Chưa có mẻ nào trên xe.</p>
+          {deletable && (
+            <Button variant="secondary" busy={deleteShipment.isPending} onClick={() => deleteShipment.mutate(shipment.id)}>
+              Xóa chuyến
+            </Button>
+          )}
+        </div>
       ) : (
         <ul className="space-y-2">
           {shipment.items.map((item) => (
@@ -59,6 +73,15 @@ export function ShipmentCard(props: { shipment: Shipment; batches: Batch[]; dish
                       Ghi Mẫu 3
                     </Button>
                   )}
+                  {editable && (
+                    <Button
+                      variant="secondary"
+                      busy={remove.isPending && remove.variables?.batchId === item.batch_id}
+                      onClick={() => remove.mutate({ shipmentId: shipment.id, batchId: item.batch_id })}
+                    >
+                      Gỡ khỏi xe
+                    </Button>
+                  )}
                 </span>
               </div>
               {checking === item.batch_id && (
@@ -68,6 +91,8 @@ export function ShipmentCard(props: { shipment: Shipment; batches: Batch[]; dish
           ))}
         </ul>
       )}
+      <ViolationBanner error={remove.error} title="Không gỡ được mẻ khỏi xe" />
+      <ViolationBanner error={deleteShipment.error} title="Không xóa được chuyến" />
 
       {open && canDo(roles, "addShipmentItem") && (
         <div className="mt-3">

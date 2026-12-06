@@ -174,12 +174,29 @@ def test_full_slice_receive_cook_sample_check_dispatch(master, document_id):
         ),
         201,
     )
-    ok(
+    put_on = {"batch_id": batch["id"], "portions": 200}
+    ok(call("POST", f"/shipments/{shipment['id']}/items", "chef-hung", json=put_on), 201)
+    # A batch put on by mistake comes off again while the truck has not left.
+    off = ok(call("DELETE", f"/shipments/{shipment['id']}/items/{batch['id']}", "chef-hung"))
+    assert off["items"] == []
+    assert call("DELETE", f"/shipments/{shipment['id']}/items/{batch['id']}", "chef-hung").status_code == 404
+    ok(call("POST", f"/shipments/{shipment['id']}/items", "chef-hung", json=put_on), 201)
+    # A truck created by mistake is deleted once it is empty.
+    spare = ok(
         call(
-            "POST", f"/shipments/{shipment['id']}/items", "chef-hung", json={"batch_id": batch["id"], "portions": 200}
+            "POST",
+            "/shipments",
+            "driver-tuan",
+            json={"delivery_point_id": master["p"]["DP-X"]["id"], "service_date": today, "meal_slot": "dinner"},
         ),
         201,
     )
+    ok(call("POST", f"/shipments/{spare['id']}/items", "chef-hung", json=put_on), 201)
+    assert call("DELETE", f"/shipments/{spare['id']}", "driver-tuan").status_code == 409
+    ok(call("DELETE", f"/shipments/{spare['id']}/items/{batch['id']}", "chef-hung"))
+    assert call("DELETE", f"/shipments/{spare['id']}", "driver-tuan").status_code == 204
+    listed = ok(call("GET", f"/shipments?day={today}&meal_slot=dinner", "driver-tuan"))
+    assert spare["id"] not in {s["id"] for s in listed}
     blocked(
         call("POST", f"/shipments/{shipment['id']}/dispatch", "driver-tuan"),
         "P3",

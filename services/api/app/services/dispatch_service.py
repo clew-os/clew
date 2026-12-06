@@ -5,7 +5,7 @@
 import uuid
 from datetime import date
 
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from app.core.audit_hash_chain import append_audit
@@ -38,10 +38,15 @@ def create_shipment(session: Session, principal: Principal, req: ShipmentIn) -> 
     point = get_or_404(session, DeliveryPoint, req.delivery_point_id, "delivery point")
     kitchen = session.scalar(select(Kitchen).order_by(Kitchen.code).limit(1))
     prefix = f"SHP-{req.service_date.strftime('%Y%m%d')}-{req.meal_slot}-{point.code}"
-    same = session.scalar(select(func.count()).where(Shipment.code.startswith(prefix)))
+    # First free code: PREFIX, PREFIX-2, ... (a deleted truck leaves a gap, so counting would collide).
+    taken = set(session.scalars(select(Shipment.code).where(Shipment.code.startswith(prefix))))
+    code, n = prefix, 1
+    while code in taken:
+        n += 1
+        code = f"{prefix}-{n}"
     shipment = Shipment(
         kitchen_id=kitchen.id,
-        code=prefix if not same else f"{prefix}-{same + 1}",
+        code=code,
         delivery_point_id=point.id,
         vehicle_asset_id=req.vehicle_asset_id,
         service_date=req.service_date,
@@ -87,6 +92,64 @@ def add_item(session: Session, principal: Principal, shipment_id: uuid.UUID, req
     )
     session.commit()
     return item
+
+
+def _editable_shipment(session: Session, principal: Principal, shipment_id: uuid.UUID) -> Shipment:
+    """A truck that has not left and is not held. Held food is never released, only disposed of, so
+    changing a held truck would be a way around the lock."""
+    shipment = get_or_404(session, Shipment, shipment_id, "shipment")
+    lock_guard.serialize_lock_decisions(session)  # a lock decided now cannot miss this truck
+    session.refresh(shipment, with_for_update=True)
+    if shipment.status == ShipmentStatus.HELD:
+        held = RuleResult()
+        held.block("P3", ReasonCode.P3_SHIPMENT_HELD, shipment=shipment.code)
+        enforce(session, held, principal, "shipment", shipment.id)
+    if shipment.status not in OPEN_STATUSES:
+        raise _conflict(f"Shipment is {shipment.status}")
+    return shipment
+
+
+def remove_item(session: Session, principal: Principal, shipment_id: uuid.UUID, batch_id: uuid.UUID) -> None:
+    """Take a batch off a truck put there by mistake. Its Mẫu 3 for this truck goes too: if the batch
+    is put back, the portions are checked again."""
+    shipment = _editable_shipment(session, principal, shipment_id)
+    item = session.scalar(
+        select(ShipmentItem).where(ShipmentItem.shipment_id == shipment.id, ShipmentItem.batch_id == batch_id)
+    )
+    if item is None:
+        raise AppError(404, ReasonCode.NOT_FOUND, "This batch is not on this shipment")
+    batch_code = session.get(CookingBatch, batch_id).batch_code
+    session.delete(item)
+    session.execute(
+        delete(PortionCheck).where(PortionCheck.shipment_id == shipment.id, PortionCheck.batch_id == batch_id)
+    )
+    append_audit(
+        session,
+        actor=principal.username,
+        action="shipment.item_removed",
+        entity_type="shipment",
+        entity_id=shipment.id,
+        payload={"batch": batch_code, "portions": item.portions},
+    )
+    session.commit()
+
+
+def delete_shipment(session: Session, principal: Principal, shipment_id: uuid.UUID) -> None:
+    """Delete a truck created by mistake: it must not have left, not be held, and be empty."""
+    shipment = _editable_shipment(session, principal, shipment_id)
+    if session.scalar(select(func.count()).select_from(ShipmentItem).where(ShipmentItem.shipment_id == shipment.id)):
+        raise _conflict("Take every batch off the truck first")
+    session.execute(delete(PortionCheck).where(PortionCheck.shipment_id == shipment.id))
+    session.delete(shipment)
+    append_audit(
+        session,
+        actor=principal.username,
+        action="shipment.deleted",
+        entity_type="shipment",
+        entity_id=shipment.id,
+        payload={"shipment": shipment.code},
+    )
+    session.commit()
 
 
 def record_portion_check(session: Session, principal: Principal, req: PortionCheckIn) -> PortionCheck:

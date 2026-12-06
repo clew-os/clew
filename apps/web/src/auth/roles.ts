@@ -15,6 +15,7 @@ export type ActionName =
   | "portionCheck"
   | "planShipment"
   | "addShipmentItem"
+  | "removeShipmentItem"
   | "dispatch"
   | "disposeShipment"
   | "complaintIntake"
@@ -35,6 +36,7 @@ const ACTION_ROLES: Readonly<Record<ActionName, readonly string[]>> = {
   portionCheck: ["qa", "chef"],
   planShipment: ["chef", "driver"],
   addShipmentItem: ["chef"],
+  removeShipmentItem: ["chef"],
   dispatch: ["chef", "driver"],
   disposeShipment: ["qa"],
   complaintIntake: ["cskh", "qa"],

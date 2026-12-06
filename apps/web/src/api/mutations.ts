@@ -43,6 +43,20 @@ export const useAddShipmentItem = () =>
     ),
   );
 
+export const useRemoveShipmentItem = () =>
+  useWrite((v: { shipmentId: string; batchId: string }) =>
+    unwrap(
+      api.DELETE("/api/v1/shipments/{shipment_id}/items/{batch_id}", {
+        params: { path: { shipment_id: v.shipmentId, batch_id: v.batchId } },
+      }),
+    ),
+  );
+
+export const useDeleteShipment = () =>
+  useWrite((shipmentId: string) =>
+    unwrap(api.DELETE("/api/v1/shipments/{shipment_id}", { params: { path: { shipment_id: shipmentId } } })),
+  );
+
 export const useRecordPortionCheck = () =>
   useWrite((body: Schemas["PortionCheckIn"]) => unwrap(api.POST("/api/v1/portion-checks", { body })));
 

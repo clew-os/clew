@@ -25,6 +25,15 @@ and the project uses [Semantic Versioning](https://semver.org/).
   a truck (`P3_DISH_NOT_IN_MENU` when it is added, not only at dispatch).
 - Dispatch: the "Thêm mẻ lên xe" list leaves out batches already on that truck. Adding one twice
   used to end in a vague "Không thực hiện được".
+- Dispatch: a new truck took the code of an existing one when an earlier truck of the same point
+  had been deleted; codes now take the first free suffix.
+
+### Added
+- Dispatch: "Gỡ khỏi xe" takes a batch put on a truck by mistake off again (chef), and
+  "Xóa chuyến" deletes an empty truck created by mistake (chef, driver). Both only while the truck
+  has not left and is not held: held food is never released. The batch's Mẫu 3 for that truck is
+  dropped with it, and both actions are in the audit log. New API: `DELETE /shipments/{id}/items/{batch_id}`
+  and `DELETE /shipments/{id}`.
 
 ### Changed
 - Demo seed: lots hold 30 % more than the seeded batches use (was 10 %), so the walkthrough can
