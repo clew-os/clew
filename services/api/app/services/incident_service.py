@@ -24,6 +24,7 @@ from app.rules.incident_rules import check_close_request
 from app.rules.rule_result import RuleResult
 from app.schemas.incident import ConfirmSuspectsIn, IncidentIn
 from app.services import lock_service
+from app.services.incident_report_state import reopen_report
 from app.services.lineage_query import NodeRef
 from app.services.poka_yoke_logger import enforce
 
@@ -85,6 +86,7 @@ def attach_complaints(
     for complaint in complaints:
         session.add(IncidentComplaint(incident_id=incident.id, complaint_id=complaint.id))
         complaint.status = ComplaintStatus.LINKED
+    reopen_report(session, incident, principal.username, "complaints_attached")
     append_audit(
         session,
         actor=principal.username,
@@ -107,6 +109,7 @@ def confirm_suspects(session: Session, principal: Principal, incident_id: uuid.U
         {"type": s.type, "id": str(s.id)} for s in suspects if (s.type, str(s.id)) not in known
     ]
     incident.status = IncidentStatus.CONTAINED
+    reopen_report(session, incident, principal.username, "suspects_confirmed")
     emit(
         session,
         "incident.suspects_confirmed",
@@ -161,6 +164,9 @@ def approve_close(session: Session, principal: Principal, request_id: uuid.UUID)
         enforce(session, same_person, principal, "close_request", request.id)
     incident = get_or_404(session, Incident, request.incident_id, "incident", for_update=True)
     _require_open(incident)
+    # The report may have been reopened after this request was filed (more suspects locked).
+    report_ok = check_close_request(incident.code, incident.report_final is not None)
+    enforce(session, report_ok, principal, "incident", incident.id)
     released = lock_service.release_for_incident(session, incident.id, principal.username)
     now = utcnow()
     request.status, request.decided_by, request.decided_at = CloseRequestStatus.APPROVED, principal.username, now
@@ -183,12 +189,15 @@ def approve_close(session: Session, principal: Principal, request_id: uuid.UUID)
 
 
 def reject_close(session: Session, principal: Principal, request_id: uuid.UUID, note: str) -> IncidentCloseRequest:
-    """The approver disagrees: the incident stays open and QA can file a new request."""
+    """The approver disagrees: the incident stays open, its report is reopened, and QA can file a new request."""
     request = get_or_404(session, IncidentCloseRequest, request_id, "close request", for_update=True)
     if request.status != CloseRequestStatus.PENDING:
         raise AppError(409, ReasonCode.CONFLICT, f"Close request is {request.status}")
     request.status, request.decided_by, request.decided_at = CloseRequestStatus.REJECTED, principal.username, utcnow()
     request.decision_note = note
+    # The approver's note usually asks for a change to the report, so QA must be able to edit it again.
+    incident = get_or_404(session, Incident, request.incident_id, "incident", for_update=True)
+    reopen_report(session, incident, principal.username, "close_rejected")
     append_audit(
         session,
         actor=principal.username,

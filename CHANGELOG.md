@@ -58,7 +58,12 @@ Fixes and additions after the v1.0.3 submission, found by walking the whole demo
 
 ### Changed
 - An incident can only be closed after its report is approved (`P5_REPORT_NOT_APPROVED`); the close
-  card sits below the report card, and the report states the time it describes.
+  card sits below the report card, and the report states the time it describes. The approval is
+  withdrawn when more suspects are locked, more complaints are attached or the close is rejected,
+  so QA can act on the approver's note and the closed incident matches its report.
+- Mẫu 3 is recorded under the same lock as dispatch, and refused on held trucks and trucks that left.
+- Attaching a complaint needs an incident picked from the list; there is no default any more.
+- `make demo-preflight` keeps the laptop awake for 3 hours (it stopped when the script ended).
 
 ## [1.0.3] - 2026-12-06
 

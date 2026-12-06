@@ -69,7 +69,13 @@ def test_close_needs_an_approved_report_and_reject_lets_qa_ask_again(scene):
     assert call("POST", f"/close-requests/{first['id']}/reject", "approver-ha", json={"note": " "}).status_code == 422
     rejected = ok(call("POST", f"/close-requests/{first['id']}/reject", "approver-ha", json={"note": "Chưa hủy xe"}))
     assert rejected["status"] == "rejected" and rejected["decision_note"] == "Chưa hủy xe"
-    assert incident_detail(incident["id"])["status"] != "closed"
+    detail = incident_detail(incident["id"])
+    assert detail["status"] != "closed"
+    # The rejection reopens the report so QA can act on the note; a new request needs it approved again.
+    assert detail["report_final"] is None and detail["report_draft"] == "Báo cáo kiểm thử"
+    again = call("POST", request_path, "qa-lan", json={"note": "đã hủy xe"})
+    assert again.json()["error"]["code"] == "P5_REPORT_NOT_APPROVED"
+    approve_report(incident["id"])
 
     second = ok(call("POST", request_path, "qa-lan", json={"note": "đã hủy xe"}), 201)
     assert ok(call("POST", f"/close-requests/{second['id']}/approve", "approver-ha"))["status"] == "closed"
@@ -111,6 +117,23 @@ def test_incident_from_one_complaint_then_duplicates_are_refused_and_new_ones_at
     late = call("POST", attach_path, "qa-lan", json={"complaint_ids": [third["id"]]})
     assert late.status_code == 409 and late.json()["error"]["code"] == "INCIDENT_CLOSED"
     assert complaint_status(third["id"]) == "open"
+
+
+def test_a_complaint_attached_after_approval_reopens_the_report_and_blocks_the_pending_close(scene):
+    points = list(scene.codes_by_point)
+    first, second = (complain(p) for p in points[:2])
+    incident_id = open_with(scene, "Reopen", [first["id"]]).json()["id"]
+    approve_report(incident_id)
+    pending = ok(call("POST", f"/incidents/{incident_id}/close-requests", "qa-lan", json={"note": "xong"}), 201)
+
+    ok(call("POST", f"/incidents/{incident_id}/complaints", "qa-lan", json={"complaint_ids": [second["id"]]}))
+    assert incident_detail(incident_id)["report_final"] is None  # the approved text no longer covers the incident
+    blocked = call("POST", f"/close-requests/{pending['id']}/approve", "approver-ha")
+    assert blocked.status_code == 422 and blocked.json()["error"]["code"] == "P5_REPORT_NOT_APPROVED"
+    assert incident_detail(incident_id)["status"] != "closed"
+
+    ok(call("POST", f"/close-requests/{pending['id']}/reject", "approver-ha", json={"note": "Thiếu phản ánh mới"}))
+    close_incident(incident_id)
 
 
 def test_incident_suspects_come_from_its_own_complaints_even_after_close(scene):

@@ -170,6 +170,9 @@ def record_portion_check(session: Session, principal: Principal, req: PortionChe
         blocked = RuleResult()
         blocked.block("P3", ReasonCode.P3_SHIPMENT_DISPOSED, shipment=shipment.code)
         enforce(session, blocked, principal, "shipment", shipment.id)
+    # Same lock and row lock as dispatch: a failed check cannot land just after dispatch read a passing one.
+    # A held truck never leaves and one that left cannot be checked any more, so neither takes a Mẫu 3.
+    shipment = _editable_shipment(session, principal, shipment.id)
     item = session.scalar(
         select(ShipmentItem).where(ShipmentItem.shipment_id == req.shipment_id, ShipmentItem.batch_id == req.batch_id)
     )

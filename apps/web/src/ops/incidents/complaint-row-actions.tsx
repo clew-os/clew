@@ -14,7 +14,7 @@ export function ComplaintRowActions(props: { complaint: Complaint; pointName: st
   const open = useOpenIncident();
   const attach = useAttachComplaints();
   const [target, setTarget] = useState("");
-  const chosen = target || props.openIncidents[0]?.id || "";
+  const chosen = target; // no default: attaching to the wrong incident cannot be undone
 
   return (
     <div className="flex flex-wrap items-end gap-3 pt-1">
@@ -38,6 +38,7 @@ export function ComplaintRowActions(props: { complaint: Complaint; pointName: st
             value={chosen}
             onChange={(e) => setTarget(e.target.value)}
           >
+            <option value="">- Chọn sự cố -</option>
             {props.openIncidents.map((i) => (
               <option key={i.id} value={i.id}>
                 {i.code} - {i.title}

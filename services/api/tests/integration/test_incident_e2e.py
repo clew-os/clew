@@ -135,5 +135,6 @@ def test_rejected_close_request_keeps_the_incident_open():
     assert rejected["status"] == "rejected" and rejected["decided_by"] == "approver-ha"
     assert call("POST", f"/close-requests/{request['id']}/approve", "approver-ha").status_code == 409
     assert ok(call("GET", f"/incidents/{incident['id']}", "qa-lan"))["status"] != "closed"
-    # QA may file a new request after a rejection.
+    # QA may file a new request after a rejection, once the reopened report is approved again.
+    approve_report(incident["id"])
     ok(call("POST", f"/incidents/{incident['id']}/close-requests", "qa-lan", json={}), 201)

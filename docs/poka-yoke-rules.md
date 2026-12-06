@@ -103,7 +103,7 @@ not change what the customer must do: the recall notice keeps the `hold`
 action and needs no new acknowledgement. Plan a new shipment with freshly
 cooked food instead. A disposed shipment lists `P3_SHIPMENT_DISPOSED` in its
 `blockers`, takes no Mẫu 3 (`POST /portion-checks` is refused with the same
-code), and the customer portal shows "Không giao - đã hủy tại bếp" (a held one shows "Không giao - đang
+code; a held truck is refused with `P3_SHIPMENT_HELD`, one that has left with `409`), and the customer portal shows "Không giao - đã hủy tại bếp" (a held one shows "Không giao - đang
 giữ tại bếp"; either way the meal will not arrive).
 
 Disposal stays allowed while the incident is still open. The legal evidence is
@@ -128,7 +128,10 @@ dispatch screen can explain what is missing before anyone presses the button.
 | `P5_REPORT_NOT_APPROVED` | A close is requested before the incident report is approved (`422`) |
 
 So the order is: draft and approve the report (it states the time it describes), then request
-the close. Requesting a close needs `qa`; approving or rejecting needs `approver`, and a rejection
+the close. The approval is withdrawn (audited as `incident.report_reopened`, the old text stays
+as the draft) when more suspects are locked, more complaints are attached, or the approver
+rejects the close: QA updates the report and approves it again. An approver cannot approve a
+pending request while the report is reopened (`P5_REPORT_NOT_APPROVED`). Requesting a close needs `qa`; approving or rejecting needs `approver`, and a rejection
 needs a note, which the QA sees before asking again. These
 state conflicts are `409`, not rule violations: `CLOSE_REQUEST_PENDING` (a
 request is already open), `INCIDENT_CLOSED`, and `CONFLICT` (request already decided).

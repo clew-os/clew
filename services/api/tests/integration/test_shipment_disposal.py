@@ -117,6 +117,17 @@ def test_portion_check_on_a_disposed_shipment_is_refused(make_shipment):
     assert "P3_SHIPMENT_DISPOSED" in {v["code"] for v in res.json()["error"]["details"]["violations"]}
 
 
+@pytest.mark.parametrize(("status", "expected"), [("held", 422), ("dispatched", 409)])
+def test_portion_check_on_a_held_or_departed_shipment_is_refused(make_shipment, status, expected):
+    # Checked before the item lookup, so a random batch id is enough: the truck's state decides.
+    shipment = make_shipment(status)
+    body = {"batch_id": str(uuid.uuid4()), "shipment_id": shipment["id"], "portions": 1}
+    res = call("POST", "/portion-checks", "qa-lan", json=body)
+    assert res.status_code == expected, res.text
+    if status == "held":
+        assert "P3_SHIPMENT_HELD" in {v["code"] for v in res.json()["error"]["details"]["violations"]}
+
+
 def test_disposed_shipment_can_never_be_dispatched(make_shipment):
     shipment = make_shipment()
     ok(call("POST", f"/shipments/{shipment['id']}/dispose", "qa-lan", json={"reason": "Hủy"}))

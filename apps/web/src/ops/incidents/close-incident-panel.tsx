@@ -17,7 +17,8 @@ function DecisionControls({ request }: { request: CloseRequest }) {
   const [note, setNote] = useState("");
   return (
     <div className="space-y-3">
-      <Button busy={approve.isPending} onClick={() => approve.mutate(request.id)}>
+      {/* Typing a rejection note means the approver is rejecting: approving now would be a misclick. */}
+      <Button busy={approve.isPending} disabled={note.trim() !== ""} onClick={() => approve.mutate(request.id)}>
         Phê duyệt đóng sự cố
       </Button>
       <Field label="Lý do từ chối (bắt buộc nếu từ chối)">
@@ -39,6 +40,7 @@ function RequestControls({ incident }: { incident: IncidentDetail }) {
     return (
       <p role="status" className="rounded-lg bg-yellow-50 p-3 text-lg text-yellow-900">
         Cần phê duyệt báo cáo sự cố (thẻ "Báo cáo sự cố" ngay phía trên) trước khi đề nghị đóng. Soạn bản nháp, kiểm tra, phê duyệt báo cáo, rồi quay lại đây.
+        Báo cáo đã duyệt sẽ mở lại để sửa khi khóa thêm nghi vấn, gắn thêm phản ánh, hoặc khi người duyệt từ chối đóng.
       </p>
     );
   }
