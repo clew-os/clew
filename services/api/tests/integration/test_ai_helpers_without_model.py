@@ -59,6 +59,8 @@ def test_shift_summary_is_only_for_director_qa_approver(user):
 
 def test_shift_summary_rejects_a_bad_date():
     assert call("GET", "/reports/shift-summary", "director-nam", params={"date": "not-a-date"}).status_code == 422
+    for far in ("0001-01-01", "9999-12-31"):  # parsed fine, but outside any business day bounds
+        assert call("GET", "/reports/shift-summary", "director-nam", params={"date": far}).status_code == 422
 
 
 def test_customer_message_roles():
@@ -66,7 +68,8 @@ def test_customer_message_roles():
     for user in ("cskh-thu", "director-nam", "chef-hung", "truong-a"):  # approver-ha also holds qa
         assert call("GET", f"/incidents/{missing}/customer-message", user).status_code == 403
         assert call("POST", f"/incidents/{missing}/customer-message/draft", user).status_code == 403
-        assert call("POST", f"/incidents/{missing}/customer-message/approve", user).status_code == 403
+        approve = call("POST", f"/incidents/{missing}/customer-message/approve", user, json={"text": "x"})
+        assert approve.status_code == 403
     assert call("GET", f"/incidents/{missing}/customer-message", "qa-lan").status_code == 404
 
 
@@ -77,7 +80,7 @@ def test_customer_message_draft_edit_approve_and_only_the_notified_org_sees_it(s
         confirm_suspects(incident["id"], scene)
         base = f"/incidents/{incident['id']}/customer-message"
         assert ok(call("GET", base, "qa-lan"))["approved"] is None
-        assert call("POST", f"{base}/approve", "qa-lan").status_code == 422  # nothing drafted yet
+        assert call("POST", f"{base}/approve", "qa-lan", json={"text": "x"}).status_code == 422  # nothing drafted
 
         drafted = ok(call("POST", f"{base}/draft", "qa-lan"))
         assert drafted["draft"] and drafted["approved"] is None
@@ -105,15 +108,27 @@ def test_customer_message_draft_edit_approve_and_only_the_notified_org_sees_it(s
 
             assert [n["kitchen_message"] for n in mine("truong-a")] == [None]  # drafts are never shown
 
+            # Every notified customer sees the same text, so naming one of them is refused.
+            named = call("PUT", base, "qa-lan", json={"text": f"Điểm {points['truong-a']['code']} đừng dùng suất ăn."})
+            assert named.status_code == 422 and points["truong-a"]["code"] in named.json()["error"]["details"]["names"]
+
             edited = "Bếp đang giữ lại suất ăn; xin đừng dùng và báo cho bếp nếu có người mệt."
-            assert ok(call("PUT", base, "qa-lan", json={"text": edited}))["draft"] == edited
+            saved = ok(call("PUT", base, "qa-lan", json={"text": edited}))
+            assert saved["draft"] == edited and saved["draft_model"] == "qa"  # QA's words now, not the model's
             assert [n["kitchen_message"] for n in mine("truong-a")] == [None]  # still only a draft
 
-            approved = ok(call("POST", f"{base}/approve", "qa-lan"))
+            stale = call("POST", f"{base}/approve", "qa-lan", json={"text": drafted["draft"]})
+            assert stale.status_code == 409  # QA must approve the text on screen, not an older one
+            approved = ok(call("POST", f"{base}/approve", "qa-lan", json={"text": edited}))
             assert approved["approved"] == edited and approved["approved_by"] == "qa-lan" and approved["approved_at"]
 
             shown = mine("truong-a")[0]["kitchen_message"]
-            assert shown["text"] == edited and shown["approved_by"] == "qa-lan" and shown["approved_at"]
+            assert shown["text"] == edited and shown["approved_at"] and "approved_by" not in shown
             assert mine("truong-b") == []
+
+            # A further lock changes what the message would say: it leaves the portal until approved again.
+            confirm_suspects(incident["id"], scene)
+            assert ok(call("GET", base, "qa-lan"))["approved"] is None
+            assert [n["kitchen_message"] for n in mine("truong-a")] == [None]
         finally:
             owner_execute(owner_engine, "DELETE FROM recall_notice WHERE incident_id = :i", i=incident["id"])

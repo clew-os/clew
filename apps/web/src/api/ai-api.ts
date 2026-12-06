@@ -39,11 +39,13 @@ export const useSaveCustomerMessage = () =>
     ),
   );
 
+/** Sends the text QA read: the server refuses (409) if someone re-drafted it in the meantime. */
 export const useApproveCustomerMessage = () =>
-  useWrite((incidentId: string) =>
+  useWrite(({ incidentId, text }: { incidentId: string; text: string }) =>
     unwrap(
       api.POST("/api/v1/incidents/{incident_id}/customer-message/approve", {
         params: { path: { incident_id: incidentId } },
+        body: { text },
       }),
     ),
   );

@@ -71,3 +71,14 @@ def test_numbers_ignore_separators_and_leading_zeros():
     assert llm_json.numbers_in("1.200 suất, 05 mẻ, 3,5 kg") == {"1200", "5", "35"}
     assert llm_json.unknown_numbers("có 3 mẻ và 7 lô", "3 mẻ") == {"7"}
     assert llm_json.unknown_numbers("không có", "0 lần") == set()
+
+
+def test_counts_must_keep_their_noun():
+    facts = "3 phiếu nhận, 0 sự cố mở mới, 1200 lô"
+    assert llm_json.unknown_counts("Nhận 3 phiếu và 1.200 lô", facts) == set()
+    assert llm_json.unknown_counts("Có 3 sự cố", facts) == {("3", "sự")}
+
+
+def test_number_words_and_percent_are_found_but_not_everyday_words():
+    assert llm_json.number_words("hai mươi học sinh, tăng 5%") == ["hai", "mươi", "%"]
+    assert llm_json.number_words("một sự cố, có triệu chứng, bữa trưa") == []

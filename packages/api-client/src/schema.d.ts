@@ -1234,6 +1234,14 @@ export interface components {
              */
             note: string;
         };
+        /** ApproveIn */
+        ApproveIn: {
+            /**
+             * Text
+             * @description The draft text QA read; 409 if it changed since
+             */
+            text: string;
+        };
         /** AssetOut */
         AssetOut: {
             /**
@@ -1895,13 +1903,11 @@ export interface components {
         };
         /**
          * KitchenMessageOut
-         * @description The kitchen's own words to customers, only after QA approved them.
+         * @description The kitchen's own words to customers, only after QA approved them. Who approved stays internal.
          */
         KitchenMessageOut: {
             /** Text */
             text: string;
-            /** Approved By */
-            approved_by: string;
             /**
              * Approved At
              * Format: date-time
@@ -2139,7 +2145,7 @@ export interface components {
             draft: string | null;
             /**
              * Draft Model
-             * @description 'template' when no AI text was used; else the model name
+             * @description 'template' when no AI text was used, 'qa' once QA edited it; else the model name
              */
             draft_model: string | null;
             /** Approved */
@@ -4843,7 +4849,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApproveIn"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

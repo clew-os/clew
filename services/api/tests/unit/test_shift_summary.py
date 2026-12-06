@@ -67,6 +67,10 @@ def test_checked_model_text_is_used(monkeypatch):
     [
         {"tom_tat": GOOD + " Có thêm 7 lô bị trả lại."},  # a number that is not a fact
         {"tom_tat": "Nhận 30 phiếu."},
+        {"tom_tat": "Có 3 sự cố mới."},  # 3 is a fact (3 phiếu nhận), but not of incidents
+        {"tom_tat": "Có 4 cảnh báo nhiệt độ."},  # 4 is the blocks total, not the alerts
+        {"tom_tat": "Có hai sự cố mới."},  # a number in words cannot be checked
+        {"tom_tat": "Chặn tăng 5% so với hôm qua."},
         {"tom_tat": "Ngày 6 tháng 12 có 3 phiếu."},  # the date digits are not free numbers
         {"tom_tat": "Xem lô LOT-9."},
         {"tom_tat": "x " * 600},

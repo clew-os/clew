@@ -35,20 +35,26 @@ export function CustomerMessageCard({ incidentId }: { incidentId: string }) {
 
   if (!allowed) return null;
   const data = message.data;
-  const isAi = !!data?.draft_model && data.draft_model !== "template";
+  const model = data?.draft_model;
+  const badge =
+    model === "qa" ? (
+      <Badge tone="slate">QA đã sửa</Badge>
+    ) : model && model !== "template" ? (
+      <Badge tone="yellow">AI viết - QA phải đọc lại</Badge>
+    ) : (
+      <Badge tone="slate">Mẫu cố định (không dùng AI)</Badge>
+    );
   const approvedIsCurrent = !!data?.approved && data.approved === data.draft && !dirty;
 
   return (
     <Card
       title="Lời nhắn gửi khách hàng"
-      actions={
-        data?.draft ? (
-          isAi ? <Badge tone="yellow">AI viết - QA phải đọc lại</Badge> : <Badge tone="slate">Mẫu cố định (không dùng AI)</Badge>
-        ) : undefined
-      }
+      actions={data?.draft ? badge : undefined}
     >
       <p className="mb-3 text-base text-slate-700">
         Lời nhắn ngắn cho trường học, nhà máy về suất ăn bị giữ hoặc thu hồi. Khách chỉ thấy bản đã duyệt, trên thông báo của họ.
+        Mọi khách có thông báo đều thấy cùng một lời nhắn, nên không ghi tên trường, nhà máy hay điểm giao. Khóa thêm nghi vấn
+        thì lời nhắn đã duyệt được gỡ khỏi cổng khách hàng cho tới khi duyệt lại.
       </p>
       <div className="mb-3 flex flex-wrap items-center gap-3">
         <Button
@@ -75,12 +81,16 @@ export function CustomerMessageCard({ incidentId }: { incidentId: string }) {
         <Button
           variant="secondary"
           busy={save.isPending}
-          disabled={!dirty || text.trim() === ""}
+          disabled={!dirty || draft.isPending || text.trim() === ""}
           onClick={() => save.mutate({ incidentId, text }, { onSuccess: () => setDirty(false) })}
         >
           Lưu chỉnh sửa
         </Button>
-        <Button busy={approve.isPending} disabled={dirty || !data?.draft || approvedIsCurrent} onClick={() => approve.mutate(incidentId)}>
+        <Button
+          busy={approve.isPending}
+          disabled={dirty || draft.isPending || !data?.draft || approvedIsCurrent}
+          onClick={() => approve.mutate({ incidentId, text: data?.draft ?? "" })}
+        >
           {data?.approved ? "Duyệt và gửi lại" : "Duyệt và gửi"}
         </Button>
         {dirty && <span className="text-base text-slate-700">Lưu chỉnh sửa trước khi duyệt.</span>}

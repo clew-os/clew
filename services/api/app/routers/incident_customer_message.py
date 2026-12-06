@@ -34,9 +34,15 @@ class MessageIn(BaseModel):
     text: str = Field(min_length=1, max_length=2000)
 
 
+class ApproveIn(BaseModel):
+    text: str = Field(min_length=1, max_length=2000, description="The draft text QA read; 409 if it changed since")
+
+
 class MessageOut(BaseModel):
     draft: str | None
-    draft_model: str | None = Field(description="'template' when no AI text was used; else the model name")
+    draft_model: str | None = Field(
+        description="'template' when no AI text was used, 'qa' once QA edited it; else the model name"
+    )
     approved: str | None
     approved_by: str | None
     approved_at: datetime | None
@@ -52,6 +58,17 @@ def _out(incident: Incident) -> MessageOut:
     )
 
 
+def _refuse_customer_names(session, text: str) -> None:
+    found = customer_message.customer_names_in(session, text)
+    if found:
+        raise AppError(
+            422,
+            ReasonCode.VALIDATION_ERROR,
+            f"Lời nhắn hiện cho mọi khách hàng có thông báo: bỏ tên {', '.join(found)}",
+            details={"names": found},
+        )
+
+
 @router.get("/{incident_id}/customer-message", response_model=MessageOut)
 def get_message(incident_id: uuid.UUID, session: DbSession):
     return _out(get_or_404(session, Incident, incident_id, "incident"))
@@ -62,7 +79,8 @@ def draft_message(incident_id: uuid.UUID, session: DbSession):
     incident = get_or_404(session, Incident, incident_id, "incident")
     locks = list(session.scalars(select(Lock).where(Lock.incident_id == incident.id)))
     facts = customer_message.build_facts(session, incident, locks)
-    text, model = customer_message.draft_message(facts, get_settings())  # slow: no row lock held meanwhile
+    session.commit()  # slow call next: hold neither a row lock nor a pooled connection meanwhile
+    text, model = customer_message.draft_message(facts, get_settings())
     incident = get_or_404(session, Incident, incident_id, "incident", for_update=True)
     incident.customer_message_draft, incident.customer_message_model = text, model
     session.commit()
@@ -72,16 +90,22 @@ def draft_message(incident_id: uuid.UUID, session: DbSession):
 @router.put("/{incident_id}/customer-message", response_model=MessageOut)
 def edit_message(incident_id: uuid.UUID, req: MessageIn, session: DbSession):
     incident = get_or_404(session, Incident, incident_id, "incident", for_update=True)
-    incident.customer_message_draft = req.text.strip()
+    text = req.text.strip()
+    _refuse_customer_names(session, text)
+    if text != incident.customer_message_draft:
+        incident.customer_message_draft, incident.customer_message_model = text, "qa"
     session.commit()
     return _out(incident)
 
 
 @router.post("/{incident_id}/customer-message/approve", response_model=MessageOut)
-def approve_message(incident_id: uuid.UUID, session: DbSession, principal: CurrentPrincipal):
+def approve_message(incident_id: uuid.UUID, req: ApproveIn, session: DbSession, principal: CurrentPrincipal):
     incident = get_or_404(session, Incident, incident_id, "incident", for_update=True)
     if not incident.customer_message_draft:
         raise AppError(422, ReasonCode.VALIDATION_ERROR, "No message to approve")
+    if req.text.strip() != incident.customer_message_draft:  # another QA re-drafted it meanwhile
+        raise AppError(409, ReasonCode.CONFLICT, "Lời nhắn vừa được soạn lại - tải lại trang và đọc bản mới")
+    _refuse_customer_names(session, incident.customer_message_draft)
     incident.customer_message_final = incident.customer_message_draft
     incident.customer_message_approved_by, incident.customer_message_approved_at = principal.username, utcnow()
     append_audit(
@@ -93,6 +117,7 @@ def approve_message(incident_id: uuid.UUID, session: DbSession, principal: Curre
         payload={
             "sha256": hashlib.sha256(incident.customer_message_final.encode()).hexdigest(),
             "model": incident.customer_message_model,
+            "text": incident.customer_message_final,  # re-approval overwrites the column; the chain keeps every version
         },
     )
     session.commit()

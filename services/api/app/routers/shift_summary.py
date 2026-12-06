@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """'Tóm tắt ca' for the director: facts of one service day, plus an optional AI-worded paragraph."""
 
-from datetime import date
+from datetime import date, timedelta
 
 from fastapi import Depends, Query
 from pydantic import BaseModel
@@ -10,6 +10,8 @@ from pydantic import BaseModel
 from app.core.authorization import internal_router, require_any_role
 from app.core.business_time import service_date
 from app.core.database import DbSession
+from app.core.errors import AppError
+from app.core.reason_codes import ReasonCode
 from app.core.settings import get_settings
 from app.services import shift_summary_draft, shift_summary_facts
 
@@ -52,7 +54,11 @@ class ShiftDraftOut(BaseModel):
 
 
 def _facts(session: DbSession, day: date | None) -> dict:
-    return shift_summary_facts.build_summary_facts(session, day or service_date())
+    today = service_date()
+    day = day or today
+    if not today - timedelta(days=3660) <= day <= today + timedelta(days=1):  # 0001-01-01 overflowed the bounds
+        raise AppError(422, ReasonCode.VALIDATION_ERROR, "Date out of range")
+    return shift_summary_facts.build_summary_facts(session, day)
 
 
 @router.get("/shift-summary", response_model=ShiftSummaryOut)
@@ -64,5 +70,7 @@ def shift_summary(session: DbSession, date: date | None = Query(None, descriptio
 def shift_summary_draft_text(
     session: DbSession, date: date | None = Query(None, description="Business date; default today")
 ):
-    text, model = shift_summary_draft.draft_summary(_facts(session, date), get_settings())
+    facts = _facts(session, date)
+    session.commit()  # give the pooled connection back before the slow model call
+    text, model = shift_summary_draft.draft_summary(facts, get_settings())
     return ShiftDraftOut(text=text, model=model, ai_used=model != "template")

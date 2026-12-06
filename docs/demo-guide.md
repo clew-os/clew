@@ -62,7 +62,8 @@ phone for `/portal`. For a short escalation timer start the stack with
 - Local AI, never a decision: as `cskh-thu` paste a call note or a Zalo message
   into "AI điền sẵn" on the complaint form → the fields fill in for a person to
   check and send. As `director-nam`, "Tóm tắt ca" shows the day's counts from the
-  database and a short paragraph that may only restate them.
+  database and a short paragraph whose numbers code checks against them (each with
+  its noun); the director still reads the table, since a check on numbers is not a check on meaning.
 - Headless core admin: as `sysadmin-khoa` open `/admin` → every core service
   with its health, the running recall process and its open tasks, outbox and
   gateway routes; the same login opens the Keycloak admin console on `:9081`

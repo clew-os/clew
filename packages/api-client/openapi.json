@@ -3358,6 +3358,16 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApproveIn"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -3703,6 +3713,22 @@
         },
         "type": "object",
         "title": "AcknowledgeIn"
+      },
+      "ApproveIn": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Text",
+            "description": "The draft text QA read; 409 if it changed since"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "ApproveIn"
       },
       "AssetOut": {
         "properties": {
@@ -5506,10 +5532,6 @@
             "type": "string",
             "title": "Text"
           },
-          "approved_by": {
-            "type": "string",
-            "title": "Approved By"
-          },
           "approved_at": {
             "type": "string",
             "format": "date-time",
@@ -5519,11 +5541,10 @@
         "type": "object",
         "required": [
           "text",
-          "approved_by",
           "approved_at"
         ],
         "title": "KitchenMessageOut",
-        "description": "The kitchen's own words to customers, only after QA approved them."
+        "description": "The kitchen's own words to customers, only after QA approved them. Who approved stays internal."
       },
       "LineageDirection": {
         "type": "string",
@@ -6056,7 +6077,7 @@
               }
             ],
             "title": "Draft Model",
-            "description": "'template' when no AI text was used; else the model name"
+            "description": "'template' when no AI text was used, 'qa' once QA edited it; else the model name"
           },
           "approved": {
             "anyOf": [

@@ -43,6 +43,8 @@ def test_model_off_gives_template_with_the_facts(monkeypatch):
     [
         {"loi_nhan": GOOD + " Xem lô LOT-9."},  # code not in the facts
         {"loi_nhan": GOOD + " Có 40 người bị ảnh hưởng."},  # number not in the facts
+        {"loi_nhan": GOOD + " Có 1 học sinh nhập viện."},  # 1 is in "INC-001", but no count is a fact
+        {"loi_nhan": GOOD + " Hai mươi học sinh đã khỏe."},  # numbers in words
         {"loi_nhan": " ".join(["từ"] * 200)},  # too many words
         {"loi_nhan": "x" * 1300},  # too many characters
         {"loi_nhan": "   "},

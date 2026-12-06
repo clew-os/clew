@@ -11,6 +11,7 @@ falls back to a no-AI path. Report drafting keeps its own call in report_prose.p
 import json
 import logging
 import re
+import threading
 
 import httpx
 
@@ -19,10 +20,16 @@ from app.services.report_prose import CODE  # whole-code pattern shared with the
 
 log = logging.getLogger("clew.llm")
 NUMBER = re.compile(r"\d+(?:[.,]\d+)*")
+# A 4B model on a laptop answers one request at a time anyway; more callers would only wait.
+# A busy model is treated like an absent one, so the caller falls back at once.
+_SLOTS = threading.BoundedSemaphore(2)
 
 
 def chat_json(system: str, user: str, schema: dict, s: Settings, *, num_predict: int = 600) -> dict | None:
     """POST /api/chat with a JSON schema at temperature 0, thinking off. The parsed object or None."""
+    if not _SLOTS.acquire(blocking=False):
+        log.warning("LLM busy: two calls already running")
+        return None
     try:
         res = httpx.post(
             f"{s.llm_base_url.rstrip('/')}/api/chat",
@@ -42,6 +49,8 @@ def chat_json(system: str, user: str, schema: dict, s: Settings, *, num_predict:
     except (httpx.HTTPError, httpx.InvalidURL, KeyError, TypeError, ValueError) as exc:
         log.warning("LLM call failed (%s: %s)", type(exc).__name__, exc)
         return None
+    finally:
+        _SLOTS.release()
     return answer if isinstance(answer, dict) else None
 
 
@@ -58,3 +67,24 @@ def numbers_in(text: str) -> set[str]:
 def unknown_numbers(text: str, facts: str) -> set[str]:
     """Numbers written in `text` that are not in `facts`."""
     return numbers_in(text) - numbers_in(facts)
+
+
+COUNT = re.compile(r"(\d+(?:[.,]\d+)*)(?:\s+(\w+))?")
+# Numbers spelled out (and percentages) cannot be checked against the facts, so they are refused.
+# Left out because they are also everyday words: "một" (the article), "triệu" ("triệu chứng").
+NUMBER_WORDS = re.compile(r"\b(?:hai|ba|bốn|năm|sáu|bảy|bẩy|tám|chín|mười|mươi|trăm|nghìn|ngàn|chục)\b|%", re.I)
+
+
+def counts_in(text: str) -> set[tuple[str, str]]:
+    """(number, the word right after it): '3 phiếu nhận' gives ('3', 'phiếu')."""
+    return {(re.sub(r"[.,]", "", n).lstrip("0") or "0", w.lower()) for n, w in COUNT.findall(text)}
+
+
+def unknown_counts(text: str, facts: str) -> set[tuple[str, str]]:
+    """Counts in `text` whose number is not written with the same noun in `facts`. Membership alone
+    is not enough: '3 sự cố' must not pass because '3 phiếu nhận' is a fact."""
+    return counts_in(text) - counts_in(facts)
+
+
+def number_words(text: str) -> list[str]:
+    return NUMBER_WORDS.findall(text)

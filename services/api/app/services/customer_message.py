@@ -5,22 +5,26 @@
 The text goes to every customer that has a notice for the incident, so the facts are generic on
 purpose: incident code, meal and date, and whether trucks are held at the kitchen and/or recalled.
 No shipment codes (they carry delivery point codes of other customers), no incident title, no
-complaint text. The answer is rejected (fixed template instead) when it names a code or a number
-that is not in the facts, is empty or too long. QA edits and approves; only approved text is shown.
+complaint text. The answer is rejected (fixed template instead) when it names a code that is not
+in the facts, has any other digit or a number in words, is empty or too long. QA edits and
+approves; only approved text is shown.
 """
 
 import logging
+import re
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.settings import Settings
 from app.models.incident import Incident, Lock
+from app.models.kitchen_and_customers import CustomerOrg, DeliveryPoint
 from app.services.incident_view import affected_shipments
-from app.services.llm_json import chat_json, unknown_codes, unknown_numbers
-from app.services.report_prose import MEAL_VI
+from app.services.llm_json import chat_json, number_words, unknown_codes
+from app.services.report_prose import CODE, MEAL_VI
 
 log = logging.getLogger("clew.customer_message")
+DATE = re.compile(r"\d{2}/\d{2}/\d{4}")
 
 MAX_WORDS, MAX_CHARS = 150, 1200  # the prompt asks for 120 words; this is the hard limit
 HELD, OUT = {"held", "disposed"}, {"dispatched", "delivered"}
@@ -85,7 +89,13 @@ def checked(answer: dict | None, facts_text: str) -> str | None:
     text = "\n".join(line.strip() for line in text.strip().splitlines() if line.strip())
     if not text or len(text) > MAX_CHARS or len(text.split()) > MAX_WORDS:
         return None
-    if unknown_codes(text, facts_text) or unknown_numbers(text, facts_text):
+    if unknown_codes(text, facts_text):
+        return None
+    # The facts hold no counts, so the only digits allowed are the incident code and the meal dates.
+    rest = text
+    for known in set(CODE.findall(facts_text)) | set(DATE.findall(facts_text)):
+        rest = rest.replace(known, "")
+    if re.search(r"\d", rest) or number_words(rest):
         return None
     return text
 
@@ -100,6 +110,15 @@ def draft_message(facts: dict, s: Settings) -> tuple[str, str]:
         log.warning("customer message: model unavailable or rejected; using the template")
         return template_message(facts), "template"
     return text, s.llm_model
+
+
+def customer_names_in(session: Session, text: str) -> list[str]:
+    """Customer, delivery point names and point codes written in `text`. The same message is shown to
+    every customer with a notice for the incident, so naming one would tell the others."""
+    names = [*session.scalars(select(CustomerOrg.name)), *session.scalars(select(DeliveryPoint.name))]
+    names += list(session.scalars(select(DeliveryPoint.code)))
+    lowered = text.casefold()
+    return sorted({n for n in names if n and n.casefold() in lowered})
 
 
 def approved_for(session: Session, incident_ids: list) -> dict:

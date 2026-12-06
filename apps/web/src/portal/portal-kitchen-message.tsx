@@ -3,7 +3,7 @@
 import type { KitchenMessage } from "@clew/api-client";
 import { useBusinessClock } from "../layout/business-clock";
 
-/** "Lời nhắn từ bếp": the text QA approved for customers, with who approved it and when. */
+/** "Lời nhắn từ bếp": the text QA approved for customers, and when (staff usernames stay internal). */
 export function PortalKitchenMessage({ message }: { message: KitchenMessage }) {
   const clock = useBusinessClock();
   return (
@@ -11,7 +11,7 @@ export function PortalKitchenMessage({ message }: { message: KitchenMessage }) {
       <h3 className="text-lg font-bold">Lời nhắn từ bếp</h3>
       <p className="mt-1 whitespace-pre-line text-lg">{message.text}</p>
       <p className="mt-2 text-base text-slate-700">
-        Duyệt bởi {message.approved_by} lúc {clock.dateTime(message.approved_at)}
+        Bếp gửi lúc {clock.dateTime(message.approved_at)}
       </p>
     </section>
   );

@@ -51,9 +51,17 @@ Fixes and additions after the v1.0.3 submission, found by walking the whole demo
     every value is checked against real delivery points, dates and meals, the original text is kept
     as the description (`POST /complaints/parse-text`, `AI_UNAVAILABLE` without the model);
   - "Lời nhắn gửi khách hàng": QA drafts, edits and approves a short message shown on the
-    customers' recall/hold notices as "Lời nhắn từ bếp" (migration 0008);
-  - "Tóm tắt ca": the day's figures as a table plus a short paragraph for the director, in which
-    every number must come from the table.
+    customers' recall/hold notices as "Lời nhắn từ bếp" (migration 0008). Every notified customer
+    sees the same text, so customer and delivery point names are refused; QA approves the exact text
+    on screen (`409` if it was re-drafted meanwhile), the audit chain keeps each approved text, and
+    locking more suspects takes the message off the portal until it is approved again. The model's
+    text may hold no digit besides the incident code and the meal dates;
+  - "Tóm tắt ca": the day's figures as a table plus a short paragraph for the director. Each number
+    in the paragraph must appear in the table with the same noun ("3 phiếu nhận", not "3 sự cố"),
+    and numbers in words are refused. This catches a wrong number, not a wrong meaning, so the
+    table stays next to the paragraph.
+  At most two model calls run at once (a busy model counts as absent), and no request holds a
+  database connection while it waits for the model.
   The API service now also reaches Ollama (`LLM_*` settings in compose).
 
 ### Changed

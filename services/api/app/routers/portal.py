@@ -46,10 +46,9 @@ class PortalComplaintsOut(BaseModel):
 
 
 class KitchenMessageOut(BaseModel):
-    """The kitchen's own words to customers, only after QA approved them."""
+    """The kitchen's own words to customers, only after QA approved them. Who approved stays internal."""
 
     text: str
-    approved_by: str
     approved_at: datetime
 
 
