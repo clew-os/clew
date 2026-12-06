@@ -189,6 +189,13 @@ services:
       # Only the sysadmin endpoints under /api/v1/admin read it and retry dead-letter jobs.
       FLOWABLE_URL: http://flowable:8080/flowable-rest
       FLOWABLE_PASSWORD: ${FLOWABLE_ADMIN_PASSWORD:?run make init}
+      # Local model (Ollama on the host) for the AI helpers that answer inside a request:
+      # complaint pre-fill, customer message, shift summary. Absent/slow => the no-AI path.
+      LLM_BASE_URL: ${LLM_BASE_URL:-http://host.docker.internal:11434}
+      LLM_MODEL: ${LLM_MODEL:-qwen3:4b-q4_K_M}
+      LLM_TIMEOUT_S: ${LLM_TIMEOUT_S:-30}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     depends_on:
       keycloak: { condition: service_healthy }
       kc-bootstrap: { condition: service_completed_successfully }

@@ -55,4 +55,14 @@ describe("role routing", () => {
   it("hides Keycloak default roles in the header", () => {
     expect(roleLabelsVi(["default-roles-clew", "chef", "uma_authorization"])).toEqual(["Bếp trưởng"]);
   });
+
+  it("gates the AI helpers by role", () => {
+    expect(canDo(["cskh"], "complaintAiFill")).toBe(true);
+    expect(canDo(["qa"], "complaintAiFill")).toBe(true);
+    expect(canDo(["chef"], "complaintAiFill")).toBe(false);
+    expect(canDo(["qa"], "draftCustomerMessage")).toBe(true);
+    expect(canDo(["approver"], "draftCustomerMessage")).toBe(false);
+    for (const role of ["director", "qa", "approver"]) expect(canDo([role], "viewShiftSummary")).toBe(true);
+    for (const role of ["chef", "cskh", "driver", "procurement"]) expect(canDo([role], "viewShiftSummary")).toBe(false);
+  });
 });

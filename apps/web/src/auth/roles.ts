@@ -25,7 +25,10 @@ export type ActionName =
   | "approveClose"
   | "editReport"
   | "acknowledgeAlert"
-  | "viewAudit";
+  | "viewAudit"
+  | "complaintAiFill"
+  | "draftCustomerMessage"
+  | "viewShiftSummary";
 
 /** Who may do what; mirrors the "Who may do what" table in docs/poka-yoke-rules.md. */
 const ACTION_ROLES: Readonly<Record<ActionName, readonly string[]>> = {
@@ -47,6 +50,9 @@ const ACTION_ROLES: Readonly<Record<ActionName, readonly string[]>> = {
   editReport: ["qa"],
   acknowledgeAlert: ["qa"],
   viewAudit: ["qa", "director", "approver"],
+  complaintAiFill: ["cskh", "qa"],
+  draftCustomerMessage: ["qa"],
+  viewShiftSummary: ["director", "qa", "approver"],
 };
 
 const ROLE_LABELS_VI: Readonly<Record<string, string>> = {

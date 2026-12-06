@@ -12,7 +12,7 @@ from app.core.authorization import org_scope, portal_router
 from app.core.business_time import service_date, utcnow
 from app.core.database import DbSession
 from app.schemas.incident import ComplaintIn, ComplaintOut
-from app.services import portal_queries
+from app.services import customer_message, portal_queries
 
 router = portal_router(prefix="/api/v1/portal", tags=["portal"])
 
@@ -45,6 +45,14 @@ class PortalComplaintsOut(BaseModel):
     complaints: list[ComplaintOut]
 
 
+class KitchenMessageOut(BaseModel):
+    """The kitchen's own words to customers, only after QA approved them."""
+
+    text: str
+    approved_by: str
+    approved_at: datetime
+
+
 class NoticeOut(BaseModel):
     id: uuid.UUID
     incident_id: uuid.UUID
@@ -55,6 +63,7 @@ class NoticeOut(BaseModel):
     created_at: datetime
     acknowledged_at: datetime | None
     acknowledged_by: str | None
+    kitchen_message: KitchenMessageOut | None = None
 
     model_config = {"from_attributes": True}
 
@@ -92,7 +101,13 @@ def create_complaint(req: PortalComplaintIn, session: DbSession, principal: Curr
 
 @router.get("/notices", response_model=list[NoticeOut])
 def list_notices(session: DbSession, principal: CurrentPrincipal):
-    return portal_queries.with_live_status(session, portal_queries.notices(session, org_scope(principal)))
+    notices = portal_queries.notices(session, org_scope(principal))
+    messages = customer_message.approved_for(session, [n.incident_id for n in notices])
+    rows = portal_queries.with_live_status(session, notices)
+    for row in rows:
+        message = messages.get(row["incident_id"])
+        row["kitchen_message"] = KitchenMessageOut(**message) if message else None
+    return rows
 
 
 @router.post("/notices/{notice_id}/acknowledge", response_model=NoticeOut)

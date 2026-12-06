@@ -9,6 +9,7 @@ import { ViolationBanner } from "../components/violation-banner";
 import { useBusinessClock } from "../layout/business-clock";
 import { formatServiceDate } from "../lib/format-date-vi";
 import { mealSlotLabel, portalNoticeLabel } from "../lib/labels-vi";
+import { PortalKitchenMessage } from "./portal-kitchen-message";
 
 function ShipmentLine({ s }: { s: NoticeShipment }) {
   const recall = s.action === "recall";
@@ -45,6 +46,7 @@ function NoticeCard({ notice }: { notice: Notice }) {
       <p className="mb-2 text-base text-slate-700">
         {notice.content.delivery_point} - gửi lúc {clock.dateTime(notice.created_at)}
       </p>
+      {notice.kitchen_message && <PortalKitchenMessage message={notice.kitchen_message} />}
       <ul className="space-y-2">
         {notice.content.shipments.map((s) => (
           <ShipmentLine key={s.shipment} s={s} />

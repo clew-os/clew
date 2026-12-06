@@ -21,6 +21,7 @@ class ReasonCode(StrEnum):
     UNSUPPORTED_MEDIA_TYPE = "UNSUPPORTED_MEDIA_TYPE"
     RATE_LIMITED = "RATE_LIMITED"
     INTERNAL_ERROR = "INTERNAL_ERROR"
+    AI_UNAVAILABLE = "AI_UNAVAILABLE"  # the local model is off or did not answer; the user fills in by hand
 
     # Poka-yoke P1: receiving
     P1_MISSING_DOCUMENTS = "P1_MISSING_DOCUMENTS"

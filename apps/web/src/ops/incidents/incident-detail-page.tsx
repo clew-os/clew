@@ -13,6 +13,7 @@ import { candidatesFromSuspects } from "../../lib/suspect-candidates";
 import { AffectedShipmentsCard } from "./affected-shipments-card";
 import { CloseIncidentPanel } from "./close-incident-panel";
 import { IncidentComplaintsCard } from "./incident-complaints-card";
+import { CustomerMessageCard } from "./customer-message-card";
 import { EscalatedBadge } from "./incident-card";
 import { IncidentReportPanel } from "./incident-report-panel";
 import { SuspectConfirmPanel } from "./suspect-confirm-panel";
@@ -77,6 +78,7 @@ export function IncidentDetailPage() {
             )}
             <AffectedShipmentsCard incident={inc} />
             <IncidentReportPanel incident={inc} onPoll={setPollMs} />
+            <CustomerMessageCard incidentId={inc.id} />
             <CloseIncidentPanel incident={inc} />
           </div>
         </>

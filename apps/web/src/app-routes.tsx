@@ -16,6 +16,7 @@ import { DispatchPage } from "./ops/dispatch/dispatch-page";
 import { ComplaintsPage } from "./ops/incidents/complaints-page";
 import { IncidentDetailPage } from "./ops/incidents/incident-detail-page";
 import { IncidentsPage } from "./ops/incidents/incidents-page";
+import { ShiftSummaryPage } from "./ops/shift-summary/shift-summary-page";
 import { ReceivingFormPage } from "./ops/receiving/receiving-form-page";
 import { SampleLockerPage } from "./ops/samples/sample-locker-page";
 import { PortalComplaintsPage } from "./portal/portal-complaints-page";
@@ -64,6 +65,7 @@ export function AppRoutes() {
             </Suspense>
           }
         />
+        <Route path="shift-summary" element={<ShiftSummaryPage />} />
         <Route path="audit" element={<AuditPage />} />
         <Route path="*" element={<Navigate to="/ops/receiving" replace />} />
       </Route>
