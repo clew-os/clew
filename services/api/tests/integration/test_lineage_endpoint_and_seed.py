@@ -39,12 +39,13 @@ def test_endpoint_returns_same_nodes_as_query(app_session, direction):
     assert body["truncated"] is False
 
 
-def test_todays_broth_reaches_four_points_with_portions(app_session):
+def test_todays_broth_reaches_four_points_but_no_portion_has_left(app_session):
     broth = _batch(app_session, "NUOC-DUNG")
     body = _get(f"batch/{broth.id}", direction="forward").json()
     points = {n["label"]: n["portions"] for n in body["nodes"] if n["type"] == "delivery_point"}
     assert len(points) == 4
-    assert all(p and p > 0 for p in points.values())
+    # Portions count only trucks that left the kitchen; today's trucks are still ready or held.
+    assert all(p is None for p in points.values())
     shipments = [n for n in body["nodes"] if n["type"] == "shipment"]
     # ready after a reset; held once the incident scene has locked the broth lot
     assert shipments and all(s["status"] in ("ready", "held") for s in shipments)

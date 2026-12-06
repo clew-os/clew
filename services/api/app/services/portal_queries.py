@@ -122,7 +122,9 @@ def with_live_status(session: Session, notices: list[RecallNotice]) -> list[dict
     The stored content is left alone: a status change must not ask the customer to acknowledge again.
     """
     codes = {s["shipment"] for n in notices for s in n.content.get("shipments", [])}
-    status_by_code = dict(session.execute(select(Shipment.code, Shipment.status).where(Shipment.code.in_(codes))))
+    # .all(): a Result has .keys(), so dict() would treat it as a mapping and fail.
+    rows = session.execute(select(Shipment.code, Shipment.status).where(Shipment.code.in_(codes))).all()
+    status_by_code = {code: status for code, status in rows}
     out = []
     for n in notices:
         shipments = [{**s, "status": status_by_code.get(s["shipment"])} for s in n.content.get("shipments", [])]

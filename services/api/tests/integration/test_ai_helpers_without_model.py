@@ -28,9 +28,8 @@ def test_parse_text_without_model_says_ai_unavailable(user):
     assert res.json()["error"]["code"] == "AI_UNAVAILABLE"
 
 
-@pytest.mark.parametrize(
-    "user", ["chef-hung", "driver-tuan", "procurement-mai", "director-nam", "approver-ha", "truong-a"]
-)
+# approver-ha also holds qa in the demo realm, so it is not in the refused list.
+@pytest.mark.parametrize("user", ["chef-hung", "driver-tuan", "procurement-mai", "director-nam", "truong-a"])
 def test_parse_text_is_only_for_cskh_and_qa(user):
     assert call("POST", "/complaints/parse-text", user, json=PASTE).status_code == 403
 
@@ -64,7 +63,7 @@ def test_shift_summary_rejects_a_bad_date():
 
 def test_customer_message_roles():
     missing = str(uuid.uuid4())
-    for user in ("cskh-thu", "director-nam", "approver-ha", "chef-hung", "truong-a"):
+    for user in ("cskh-thu", "director-nam", "chef-hung", "truong-a"):  # approver-ha also holds qa
         assert call("GET", f"/incidents/{missing}/customer-message", user).status_code == 403
         assert call("POST", f"/incidents/{missing}/customer-message/draft", user).status_code == 403
         assert call("POST", f"/incidents/{missing}/customer-message/approve", user).status_code == 403
