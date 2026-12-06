@@ -57,7 +57,7 @@ batch put on a truck by mistake can be taken off again.
   "Xóa chuyến" deletes an empty truck created by mistake (chef, driver). Both only while the truck
   has not left and is not held: held food is never released. The batch's Mẫu 3 for that truck is
   dropped with it, and both actions are in the audit log. New API: `DELETE /shipments/{id}/items/{batch_id}`
-  and `DELETE /shipments/{id}`. A new truck takes the first free code, never a deleted truck's.
+  and `DELETE /shipments/{id}`. A new truck takes the first free code, so it no longer clashes with a truck that still exists.
 
 ## [1.0.2] - 2026-12-05
 
