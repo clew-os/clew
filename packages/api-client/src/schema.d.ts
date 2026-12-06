@@ -940,6 +940,109 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/complaints/parse-text": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Parse Text */
+        post: operations["parse_text_api_v1_complaints_parse_text_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/incidents/{incident_id}/customer-message": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Message */
+        get: operations["get_message_api_v1_incidents__incident_id__customer_message_get"];
+        /** Edit Message */
+        put: operations["edit_message_api_v1_incidents__incident_id__customer_message_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/incidents/{incident_id}/customer-message/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Draft Message */
+        post: operations["draft_message_api_v1_incidents__incident_id__customer_message_draft_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/incidents/{incident_id}/customer-message/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve Message */
+        post: operations["approve_message_api_v1_incidents__incident_id__customer_message_approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/shift-summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Shift Summary */
+        get: operations["shift_summary_api_v1_reports_shift_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/shift-summary/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Shift Summary Draft Text */
+        post: operations["shift_summary_draft_text_api_v1_reports_shift_summary_draft_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/core-status": {
         parameters: {
             query?: never;
@@ -1163,6 +1266,15 @@ export interface components {
             portions_produced: number | null;
             /** Owner */
             owner: string;
+        };
+        /** BlockCount */
+        BlockCount: {
+            /** Reason Code */
+            reason_code: string;
+            /** Label */
+            label: string;
+            /** Count */
+            count: number;
         };
         /** Body_upload_company_file_api_v1_files_post */
         Body_upload_company_file_api_v1_files_post: {
@@ -1686,6 +1798,21 @@ export interface components {
             storage: string;
         };
         /**
+         * KitchenMessageOut
+         * @description The kitchen's own words to customers, only after QA approved them.
+         */
+        KitchenMessageOut: {
+            /** Text */
+            text: string;
+            /** Approved By */
+            approved_by: string;
+            /**
+             * Approved At
+             * Format: date-time
+             */
+            approved_at: string;
+        };
+        /**
          * LineageDirection
          * @enum {string}
          */
@@ -1905,6 +2032,27 @@ export interface components {
             /** Dishes */
             dishes: components["schemas"]["DishOut"][];
         };
+        /** MessageIn */
+        MessageIn: {
+            /** Text */
+            text: string;
+        };
+        /** MessageOut */
+        MessageOut: {
+            /** Draft */
+            draft: string | null;
+            /**
+             * Draft Model
+             * @description 'template' when no AI text was used; else the model name
+             */
+            draft_model: string | null;
+            /** Approved */
+            approved: string | null;
+            /** Approved By */
+            approved_by: string | null;
+            /** Approved At */
+            approved_at: string | null;
+        };
         /** NoticeOut */
         NoticeOut: {
             /**
@@ -1939,6 +2087,7 @@ export interface components {
             acknowledged_at: string | null;
             /** Acknowledged By */
             acknowledged_by: string | null;
+            kitchen_message?: components["schemas"]["KitchenMessageOut"] | null;
         };
         /** OpenTaskOut */
         OpenTaskOut: {
@@ -1967,6 +2116,33 @@ export interface components {
             last_processed_at: string | null;
             /** Failed Events */
             failed_events: components["schemas"]["FailedOutboxEventOut"][];
+        };
+        /** ParseTextIn */
+        ParseTextIn: {
+            /** Text */
+            text: string;
+        };
+        /** ParseTextOut */
+        ParseTextOut: {
+            /** Delivery Point Id */
+            delivery_point_id: string | null;
+            /** Service Date */
+            service_date: string | null;
+            meal_slot: components["schemas"]["MealSlot"] | null;
+            /** Affected Count */
+            affected_count: number | null;
+            /**
+             * Missing Fields
+             * @description Form fields the model could not fill (or filled invalidly)
+             */
+            missing_fields: string[];
+            /** Model */
+            model: string;
+            /**
+             * Ai Used
+             * @default true
+             */
+            ai_used: boolean;
         };
         /** PortalComplaintIn */
         PortalComplaintIn: {
@@ -2220,6 +2396,53 @@ export interface components {
             status: string;
             /** Discarded At */
             discarded_at: string | null;
+        };
+        /** ShiftDraftOut */
+        ShiftDraftOut: {
+            /** Text */
+            text: string;
+            /** Model */
+            model: string;
+            /** Ai Used */
+            ai_used: boolean;
+        };
+        /** ShiftSummaryOut */
+        ShiftSummaryOut: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Receipts */
+            receipts: number;
+            /** Lots Received */
+            lots_received: number;
+            /** Receipts Refused */
+            receipts_refused: number;
+            /** Batches Started */
+            batches_started: number;
+            /** Batches Finished */
+            batches_finished: number;
+            /** Samples Stored */
+            samples_stored: number;
+            /** Trucks Dispatched */
+            trucks_dispatched: number;
+            /** Trucks Held */
+            trucks_held: number;
+            /** Trucks Disposed */
+            trucks_disposed: number;
+            /** Blocks Total */
+            blocks_total: number;
+            /** Blocks */
+            blocks: components["schemas"]["BlockCount"][];
+            /** Incidents Opened */
+            incidents_opened: number;
+            /** Incidents Contained */
+            incidents_contained: number;
+            /** Incidents Closed */
+            incidents_closed: number;
+            /** Coldchain Alerts */
+            coldchain_alerts: number;
         };
         /** ShipmentDisposeIn */
         ShipmentDisposeIn: {
@@ -4237,6 +4460,231 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    parse_text_api_v1_complaints_parse_text_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ParseTextIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ParseTextOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_message_api_v1_incidents__incident_id__customer_message_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                incident_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_message_api_v1_incidents__incident_id__customer_message_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                incident_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MessageIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    draft_message_api_v1_incidents__incident_id__customer_message_draft_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                incident_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    approve_message_api_v1_incidents__incident_id__customer_message_approve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                incident_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    shift_summary_api_v1_reports_shift_summary_get: {
+        parameters: {
+            query?: {
+                /** @description Business date; default today */
+                date?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShiftSummaryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    shift_summary_draft_text_api_v1_reports_shift_summary_draft_post: {
+        parameters: {
+            query?: {
+                /** @description Business date; default today */
+                date?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShiftDraftOut"];
                 };
             };
             /** @description Validation Error */

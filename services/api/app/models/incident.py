@@ -84,6 +84,12 @@ class Incident(UuidPrimaryKey, Timestamps, Base):
     report_final: Mapped[str | None] = mapped_column(Text)
     report_approved_by: Mapped[str | None] = mapped_column(String(100))
     report_approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Message to customers on hold/recall notices: AI or template DRAFT, QA edits; only the approved text is shown.
+    customer_message_draft: Mapped[str | None] = mapped_column(Text)
+    customer_message_model: Mapped[str | None] = mapped_column(String(60))
+    customer_message_final: Mapped[str | None] = mapped_column(Text)
+    customer_message_approved_by: Mapped[str | None] = mapped_column(String(100))
+    customer_message_approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class IncidentComplaint(Base):

@@ -2924,6 +2924,366 @@
         ]
       }
     },
+    "/api/v1/complaints/parse-text": {
+      "post": {
+        "tags": [
+          "complaints"
+        ],
+        "summary": "Parse Text",
+        "operationId": "parse_text_api_v1_complaints_parse_text_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ParseTextIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParseTextOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/incidents/{incident_id}/customer-message": {
+      "get": {
+        "tags": [
+          "customer message"
+        ],
+        "summary": "Get Message",
+        "operationId": "get_message_api_v1_incidents__incident_id__customer_message_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "incident_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Incident Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "customer message"
+        ],
+        "summary": "Edit Message",
+        "operationId": "edit_message_api_v1_incidents__incident_id__customer_message_put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "incident_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Incident Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MessageIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/incidents/{incident_id}/customer-message/draft": {
+      "post": {
+        "tags": [
+          "customer message"
+        ],
+        "summary": "Draft Message",
+        "operationId": "draft_message_api_v1_incidents__incident_id__customer_message_draft_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "incident_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Incident Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/incidents/{incident_id}/customer-message/approve": {
+      "post": {
+        "tags": [
+          "customer message"
+        ],
+        "summary": "Approve Message",
+        "operationId": "approve_message_api_v1_incidents__incident_id__customer_message_approve_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "incident_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Incident Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/shift-summary": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Shift Summary",
+        "operationId": "shift_summary_api_v1_reports_shift_summary_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Business date; default today",
+              "title": "Date"
+            },
+            "description": "Business date; default today"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShiftSummaryOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/shift-summary/draft": {
+      "post": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Shift Summary Draft Text",
+        "operationId": "shift_summary_draft_text_api_v1_reports_shift_summary_draft_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Business date; default today",
+              "title": "Date"
+            },
+            "description": "Business date; default today"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShiftDraftOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/core-status": {
       "get": {
         "tags": [
@@ -3483,6 +3843,29 @@
           "owner"
         ],
         "title": "BatchOut"
+      },
+      "BlockCount": {
+        "properties": {
+          "reason_code": {
+            "type": "string",
+            "title": "Reason Code"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reason_code",
+          "label",
+          "count"
+        ],
+        "title": "BlockCount"
       },
       "Body_upload_company_file_api_v1_files_post": {
         "properties": {
@@ -4842,6 +5225,31 @@
         ],
         "title": "IngredientOut"
       },
+      "KitchenMessageOut": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "approved_by": {
+            "type": "string",
+            "title": "Approved By"
+          },
+          "approved_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Approved At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "approved_by",
+          "approved_at"
+        ],
+        "title": "KitchenMessageOut",
+        "description": "The kitchen's own words to customers, only after QA approved them."
+      },
       "LineageDirection": {
         "type": "string",
         "enum": [
@@ -5335,6 +5743,91 @@
         ],
         "title": "MenuOut"
       },
+      "MessageIn": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "MessageIn"
+      },
+      "MessageOut": {
+        "properties": {
+          "draft": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Draft"
+          },
+          "draft_model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Draft Model",
+            "description": "'template' when no AI text was used; else the model name"
+          },
+          "approved": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved"
+          },
+          "approved_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved By"
+          },
+          "approved_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "draft",
+          "draft_model",
+          "approved",
+          "approved_by",
+          "approved_at"
+        ],
+        "title": "MessageOut"
+      },
       "NoticeOut": {
         "properties": {
           "id": {
@@ -5392,6 +5885,16 @@
               }
             ],
             "title": "Acknowledged By"
+          },
+          "kitchen_message": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/KitchenMessageOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -5523,6 +6026,97 @@
           "failed_events"
         ],
         "title": "OutboxOverviewOut"
+      },
+      "ParseTextIn": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 3,
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "ParseTextIn"
+      },
+      "ParseTextOut": {
+        "properties": {
+          "delivery_point_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivery Point Id"
+          },
+          "service_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Service Date"
+          },
+          "meal_slot": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MealSlot"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "affected_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Affected Count"
+          },
+          "missing_fields": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Missing Fields",
+            "description": "Form fields the model could not fill (or filled invalidly)"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "ai_used": {
+            "type": "boolean",
+            "title": "Ai Used",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "delivery_point_id",
+          "service_date",
+          "meal_slot",
+          "affected_count",
+          "missing_fields",
+          "model"
+        ],
+        "title": "ParseTextOut"
       },
       "PortalComplaintIn": {
         "properties": {
@@ -6104,6 +6698,121 @@
           "discarded_at"
         ],
         "title": "SampleOut"
+      },
+      "ShiftDraftOut": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "ai_used": {
+            "type": "boolean",
+            "title": "Ai Used"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "model",
+          "ai_used"
+        ],
+        "title": "ShiftDraftOut"
+      },
+      "ShiftSummaryOut": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "receipts": {
+            "type": "integer",
+            "title": "Receipts"
+          },
+          "lots_received": {
+            "type": "integer",
+            "title": "Lots Received"
+          },
+          "receipts_refused": {
+            "type": "integer",
+            "title": "Receipts Refused"
+          },
+          "batches_started": {
+            "type": "integer",
+            "title": "Batches Started"
+          },
+          "batches_finished": {
+            "type": "integer",
+            "title": "Batches Finished"
+          },
+          "samples_stored": {
+            "type": "integer",
+            "title": "Samples Stored"
+          },
+          "trucks_dispatched": {
+            "type": "integer",
+            "title": "Trucks Dispatched"
+          },
+          "trucks_held": {
+            "type": "integer",
+            "title": "Trucks Held"
+          },
+          "trucks_disposed": {
+            "type": "integer",
+            "title": "Trucks Disposed"
+          },
+          "blocks_total": {
+            "type": "integer",
+            "title": "Blocks Total"
+          },
+          "blocks": {
+            "items": {
+              "$ref": "#/components/schemas/BlockCount"
+            },
+            "type": "array",
+            "title": "Blocks"
+          },
+          "incidents_opened": {
+            "type": "integer",
+            "title": "Incidents Opened"
+          },
+          "incidents_contained": {
+            "type": "integer",
+            "title": "Incidents Contained"
+          },
+          "incidents_closed": {
+            "type": "integer",
+            "title": "Incidents Closed"
+          },
+          "coldchain_alerts": {
+            "type": "integer",
+            "title": "Coldchain Alerts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "date",
+          "receipts",
+          "lots_received",
+          "receipts_refused",
+          "batches_started",
+          "batches_finished",
+          "samples_stored",
+          "trucks_dispatched",
+          "trucks_held",
+          "trucks_disposed",
+          "blocks_total",
+          "blocks",
+          "incidents_opened",
+          "incidents_contained",
+          "incidents_closed",
+          "coldchain_alerts"
+        ],
+        "title": "ShiftSummaryOut"
       },
       "ShipmentDisposeIn": {
         "properties": {

@@ -18,6 +18,7 @@ export const REASON_CODE_MESSAGES_VI: Readonly<Record<string, string>> = {
   UNSUPPORTED_MEDIA_TYPE: "Định dạng dữ liệu gửi lên không được hỗ trợ.",
   RATE_LIMITED: "Thao tác quá nhanh. Đợi vài giây rồi thử lại.",
   INTERNAL_ERROR: "Lỗi hệ thống. Thử lại; nếu vẫn lỗi, báo kèm mã yêu cầu cho quản trị viên.",
+  AI_UNAVAILABLE: "AI chưa bật hoặc không trả lời - điền tay.",
   NETWORK_ERROR: "Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.",
 
   // P1: nhận hàng (Mẫu 1)
