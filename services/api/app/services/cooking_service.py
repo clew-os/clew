@@ -17,7 +17,7 @@ from app.models.cooking import BatchInput, CookingBatch, Dish
 from app.models.enums import BatchStatus, LotStatus
 from app.models.kitchen_and_customers import Kitchen
 from app.models.supplier_and_lots import Ingredient, IngredientLot
-from app.rules.cooking_rules import FinishSnapshot, check_finish
+from app.rules.cooking_rules import FinishSnapshot, LotUseSnapshot, check_finish, check_lot_use
 from app.rules.rule_result import RuleResult
 from app.rules.thresholds import load_thresholds
 from app.schemas.kitchen_operations import BatchFinishIn, BatchIn, BatchInputIn
@@ -59,6 +59,16 @@ def create_batch(session: Session, principal: Principal, req: BatchIn) -> Cookin
     return batch
 
 
+def _assert_lot_has_enough(
+    session: Session, principal: Principal, batch: CookingBatch, lot: IngredientLot, qty_kg
+) -> None:
+    """P2: the lot must still hold `qty_kg`. Runs under the lock-decision advisory lock taken by
+    `assert_input_allowed`, so two inputs cannot both take the last kilograms of a lot."""
+    used = session.scalar(select(func.coalesce(func.sum(BatchInput.qty_kg), 0)).where(BatchInput.lot_id == lot.id))
+    snapshot = LotUseSnapshot(lot.lot_code, session.get(Ingredient, lot.ingredient_id).name, lot.qty_kg, used)
+    enforce(session, check_lot_use(snapshot, qty_kg), principal, "batch", batch.id, {"input": f"lot:{lot.id}"})
+
+
 def add_input(session: Session, principal: Principal, batch_id: uuid.UUID, req: BatchInputIn) -> BatchInput:
     batch = get_or_404(session, CookingBatch, batch_id, "batch", for_update=True)
     if batch.status != BatchStatus.COOKING:
@@ -75,6 +85,8 @@ def add_input(session: Session, principal: Principal, batch_id: uuid.UUID, req: 
         if source.service_date != batch.service_date:
             raise _conflict("Input batch must be cooked for the same service day")
     lock_guard.assert_input_allowed(session, principal, batch, req.lot_id, req.input_batch_id)
+    if req.lot_id is not None:
+        _assert_lot_has_enough(session, principal, batch, lot, req.qty_kg)
 
     row = BatchInput(
         batch_id=batch.id,

@@ -63,6 +63,24 @@ describe("describeFindingVi", () => {
   });
 });
 
+describe("describeFindingVi for a lot used beyond what is left", () => {
+  it("names the ingredient and spells out received, used, left and asked", () => {
+    const v = describeFindingVi({
+      rule: "P2",
+      code: "P2_LOT_QTY_EXCEEDED",
+      ingredient: "Thịt lợn",
+      lot: "LOT-1",
+      requested_kg: "10",
+      received_kg: "6.000",
+      used_kg: "0",
+      remaining_kg: "6.000",
+    });
+    expect(v.subject).toBe("Nguyên liệu Thịt lợn");
+    expect(v.measuredLimit).toBeUndefined();
+    expect(v.context).toEqual(["Lô LOT-1: nhận 6 kg, đã dùng 0 kg, còn 6 kg; muốn dùng 10 kg"]);
+  });
+});
+
 describe("plainNumber", () => {
   it("trims server decimals but leaves non-numbers alone", () => {
     expect(plainNumber("4.00")).toBe("4");

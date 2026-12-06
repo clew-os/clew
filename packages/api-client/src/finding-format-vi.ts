@@ -79,6 +79,12 @@ function contextLinesVi(f: PokaYokeFinding): string[] {
   if (f.days_left !== undefined) lines.push(`Còn ${f.days_left} ngày hiệu lực`);
   if (f.expired_on) lines.push(`Hết hạn từ ${f.expired_on}`);
   if (f.remaining_minutes !== undefined) lines.push(`Còn khoảng ${f.remaining_minutes} phút nữa mới được hủy`);
+  if (f.code === "P2_LOT_QTY_EXCEEDED" && f.remaining_kg !== undefined) {
+    const kg = (v: string | undefined) => plainNumber(v ?? "0");
+    lines.push(
+      `Lô ${f.lot ?? ""}: nhận ${kg(f.received_kg)} kg, đã dùng ${kg(f.used_kg)} kg, còn ${kg(f.remaining_kg)} kg; muốn dùng ${kg(f.requested_kg)} kg`,
+    );
+  }
   if (f.locks?.length) lines.push(`Sự cố khóa: ${[...new Set(f.locks.map((l) => l.incident))].join(", ")}`);
   if (f.open_incidents?.length) lines.push(`Sự cố đang mở: ${f.open_incidents.join(", ")}`);
   return lines;

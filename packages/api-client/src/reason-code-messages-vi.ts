@@ -35,6 +35,7 @@ export const REASON_CODE_MESSAGES_VI: Readonly<Record<string, string>> = {
   P2_CORE_TEMP_BELOW_MIN: "Nhiệt độ tâm món ăn thấp hơn mức tối thiểu. Nấu tiếp rồi đo lại.",
   P2_INPUT_LOCKED:
     "Nguyên liệu hoặc mẻ đầu vào (kể cả nguyên liệu đã dùng để làm ra nó) đang bị khóa do sự cố an toàn thực phẩm. Không được sử dụng.",
+  P2_LOT_QTY_EXCEEDED: "Lượng dùng nhiều hơn lượng còn lại của lô. Cân lại, hoặc lấy phần thiếu từ một lô khác.",
 
   // P3: xuất xe giao hàng
   P3_MISSING_FORM_1: "Có lô nguyên liệu chưa có phiếu nhận hàng (Mẫu 1) đầy đủ chứng từ.",

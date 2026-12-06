@@ -57,8 +57,10 @@ class KitchenDayBuilder:
 
     # -- receiving ------------------------------------------------------------
     def receive(
-        self, needs: dict[str, Decimal], at_min: int, scale: Decimal = Decimal("1.1")
+        self, needs: dict[str, Decimal], at_min: int, scale: Decimal = Decimal("1.3")
     ) -> dict[str, IngredientLot]:
+        # Lots hold 30 % more than the seeded batches use, so the demo can cook extra batches
+        # before P2_LOT_QTY_EXCEEDED stops it.
         by_code = {i["code"]: i for i in self.m.raw["ingredients"]}
         receivings: dict[str, Receiving] = {}
         lots = {}

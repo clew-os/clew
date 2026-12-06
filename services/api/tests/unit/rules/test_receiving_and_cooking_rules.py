@@ -4,7 +4,7 @@ from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 
 from app.core.reason_codes import ReasonCode as RC
-from app.rules.cooking_rules import FinishSnapshot, check_finish
+from app.rules.cooking_rules import FinishSnapshot, LotUseSnapshot, check_finish, check_lot_use
 from app.rules.receiving_rules import LineSnapshot, ReceivingSnapshot, SupplierSnapshot, check_receiving
 from app.rules.thresholds import DEFAULTS, Thresholds
 
@@ -86,3 +86,29 @@ def test_finish_blocks_cold_core_and_missing_times():
     backwards = check_finish(FinishSnapshot("B1", START, START - timedelta(minutes=1), Decimal("90")), TH)
     assert backwards.codes() == [RC.P2_MISSING_TIMESTAMPS]
     assert check_finish(FinishSnapshot("B1", START, START, None), TH).codes() == [RC.P2_CORE_TEMP_BELOW_MIN]
+
+
+def test_lot_use_up_to_what_is_left_passes():
+    lot = LotUseSnapshot("LOT-1", "Thịt lợn", Decimal("6"), Decimal("2"))
+    assert check_lot_use(lot, Decimal("4")).ok
+
+
+def test_lot_use_beyond_what_is_left_blocks_with_the_numbers():
+    lot = LotUseSnapshot("LOT-1", "Thịt lợn", Decimal("6"), Decimal("2"))
+    result = check_lot_use(lot, Decimal("4.5"))
+    assert result.codes() == [RC.P2_LOT_QTY_EXCEEDED]
+    assert result.violations[0].details == {
+        "ingredient": "Thịt lợn",
+        "lot": "LOT-1",
+        "requested_kg": "4.5",
+        "received_kg": "6",
+        "used_kg": "2",
+        "remaining_kg": "4",
+    }
+
+
+def test_lot_already_overdrawn_reports_nothing_left():
+    lot = LotUseSnapshot("LOT-1", "Thịt lợn", Decimal("6"), Decimal("10"))
+    result = check_lot_use(lot, Decimal("1"))
+    assert result.codes() == [RC.P2_LOT_QTY_EXCEEDED]
+    assert result.violations[0].details["remaining_kg"] == "0"

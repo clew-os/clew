@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: The Clew Authors
 # SPDX-License-Identifier: Apache-2.0
 """P2: finishing a cooking batch needs start/finish times and a core temperature
-at or above `core_temp_min_c`."""
+at or above `core_temp_min_c`. A lot cannot give more than what is left of it."""
 
 from dataclasses import dataclass
 from datetime import datetime
@@ -33,5 +33,31 @@ def check_finish(batch: FinishSnapshot, th: Thresholds) -> RuleResult:
             measured=str(batch.core_temp_c) if batch.core_temp_c is not None else None,
             limit=str(minimum),
             **th.basis("core_temp_min_c"),
+        )
+    return r
+
+
+@dataclass(frozen=True)
+class LotUseSnapshot:
+    lot_code: str
+    ingredient: str
+    received_kg: Decimal
+    used_kg: Decimal  # already recorded as input of any batch
+
+
+def check_lot_use(lot: LotUseSnapshot, qty_kg: Decimal) -> RuleResult:
+    """Block taking more from a lot than is left of it (received minus already used)."""
+    r = RuleResult()
+    remaining = max(lot.received_kg - lot.used_kg, Decimal(0))
+    if qty_kg > remaining:
+        r.block(
+            "P2",
+            RC.P2_LOT_QTY_EXCEEDED,
+            ingredient=lot.ingredient,
+            lot=lot.lot_code,
+            requested_kg=str(qty_kg),
+            received_kg=str(lot.received_kg),
+            used_kg=str(lot.used_kg),
+            remaining_kg=str(remaining),
         )
     return r

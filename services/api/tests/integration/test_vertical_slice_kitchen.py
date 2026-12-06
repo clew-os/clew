@@ -148,6 +148,11 @@ def test_full_slice_receive_cook_sample_check_dispatch(master, document_id):
     )
     ok(call("POST", f"/batches/{batch['id']}/inputs", "chef-hung", json={"lot_id": lot_id, "qty_kg": "20"}), 201)
     blocked(
+        call("POST", f"/batches/{batch['id']}/inputs", "chef-hung", json={"lot_id": lot_id, "qty_kg": "0.001"}),
+        "P2",
+        "P2_LOT_QTY_EXCEEDED",
+    )
+    blocked(
         call(
             "POST", f"/batches/{batch['id']}/finish", "chef-hung", json={"core_temp_c": "70", "portions_produced": 200}
         ),

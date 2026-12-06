@@ -15,6 +15,14 @@ and the project uses [Semantic Versioning](https://semver.org/).
 - Goods receipt (Nhận hàng): after a successful receipt the result (receipt code, new lots,
   warnings) now replaces the form, and "Nhận lô hàng khác" brings back an empty form. Before, the
   form was cleared silently while the result appeared at the top of the page, out of view.
+- Cooking (Chế biến): a batch input can no longer take more from a lot than is left of it
+  (received minus what other inputs already used). The API answers `P2_LOT_QTY_EXCEEDED` and the
+  red banner shows received, used, left and asked, in kilograms. Before, 10 kg could be taken
+  from a 6 kg lot.
+
+### Changed
+- Demo seed: lots hold 30 % more than the seeded batches use (was 10 %), so the walkthrough can
+  still cook extra batches under the new lot limit. Run `make demo-reset` to get the new amounts.
 
 ## [1.0.3] - 2026-12-05
 
