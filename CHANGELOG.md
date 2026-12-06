@@ -11,6 +11,11 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- Goods receipt (Nhận hàng): after a successful receipt the result (receipt code, new lots,
+  warnings) now replaces the form, and "Nhận lô hàng khác" brings back an empty form. Before, the
+  form was cleared silently while the result appeared at the top of the page, out of view.
+
 ## [1.0.3] - 2026-12-05
 
 Clearer wording in the web app and setup steps for Windows; no change to the rules.
