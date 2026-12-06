@@ -2226,6 +2226,11 @@ export interface components {
         MessageIn: {
             /** Text */
             text: string;
+            /**
+             * Content Basis
+             * @description `content_basis` of the notice when QA started editing: 409 if the notice changed since
+             */
+            content_basis: string;
         };
         /** NoticeList */
         NoticeList: {
@@ -2341,10 +2346,11 @@ export interface components {
             /** Customer Org */
             customer_org: string;
             /**
-             * Created At
+             * Issued At
              * Format: date-time
+             * @description When the notice was last issued; a changed notice is issued again
              */
-            created_at: string;
+            issued_at: string;
         };
         /** OpenTaskOut */
         OpenTaskOut: {
@@ -2426,6 +2432,11 @@ export interface components {
              * @description 'template' when no AI text was used, 'qa' once QA edited it; else the model name
              */
             draft_model: string | null;
+            /**
+             * Content Basis
+             * @description sha256 of the notice as it is now; an edit sends it back
+             */
+            content_basis: string;
             /**
              * Draft Current
              * @description The draft was written for the notice as it is now

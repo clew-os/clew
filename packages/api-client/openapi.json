@@ -6217,11 +6217,19 @@
             "maxLength": 2000,
             "minLength": 1,
             "title": "Text"
+          },
+          "content_basis": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 64,
+            "title": "Content Basis",
+            "description": "`content_basis` of the notice when QA started editing: 409 if the notice changed since"
           }
         },
         "type": "object",
         "required": [
-          "text"
+          "text",
+          "content_basis"
         ],
         "title": "MessageIn"
       },
@@ -6475,10 +6483,11 @@
             "type": "string",
             "title": "Customer Org"
           },
-          "created_at": {
+          "issued_at": {
             "type": "string",
             "format": "date-time",
-            "title": "Created At"
+            "title": "Issued At",
+            "description": "When the notice was last issued; a changed notice is issued again"
           }
         },
         "type": "object",
@@ -6486,7 +6495,7 @@
           "incident_code",
           "delivery_point",
           "customer_org",
-          "created_at"
+          "issued_at"
         ],
         "title": "OpenNotice"
       },
@@ -6755,6 +6764,11 @@
             "title": "Draft Model",
             "description": "'template' when no AI text was used, 'qa' once QA edited it; else the model name"
           },
+          "content_basis": {
+            "type": "string",
+            "title": "Content Basis",
+            "description": "sha256 of the notice as it is now; an edit sends it back"
+          },
           "draft_current": {
             "type": "boolean",
             "title": "Draft Current",
@@ -6809,6 +6823,7 @@
           "meals",
           "draft",
           "draft_model",
+          "content_basis",
           "draft_current",
           "approved",
           "approved_by",

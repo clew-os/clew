@@ -10,7 +10,7 @@ from app.services.shift_summary_facts import REASON_LABEL_VI
 
 
 def test_every_blocking_reason_code_has_a_vietnamese_label():
-    blocking = {c.value for c in ReasonCode if c.value[:2] in ("P1", "P2", "P3", "P4")}
+    blocking = {c.value for c in ReasonCode if c.value[:2] in ("P1", "P2", "P3", "P4", "P5")}
     blocking -= {ReasonCode.P1_SUPPLIER_CERT_EXPIRING.value}  # a warning: never logged as a block
     assert blocking == set(REASON_LABEL_VI)
 

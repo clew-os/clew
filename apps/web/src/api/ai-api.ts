@@ -34,11 +34,11 @@ export const useDraftCustomerMessage = () =>
   );
 
 export const useSaveCustomerMessage = () =>
-  useWrite((v: NoticeRef & { text: string }) =>
+  useWrite((v: NoticeRef & { text: string; contentBasis: string }) =>
     unwrap(
       api.PUT("/api/v1/incidents/{incident_id}/customer-messages/{notice_id}", {
         params: noticePath(v),
-        body: { text: v.text },
+        body: { text: v.text, content_basis: v.contentBasis },
       }),
     ),
   );

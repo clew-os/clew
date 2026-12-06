@@ -7,7 +7,7 @@ from decimal import Decimal
 from uuid import UUID
 
 from fastapi import Depends, Query
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app.core.authorization import internal_router, require_any_role
 from app.core.business_time import service_date
@@ -61,7 +61,7 @@ class OpenNotice(BaseModel):
     incident_code: str
     delivery_point: str
     customer_org: str
-    created_at: datetime
+    issued_at: datetime = Field(description="When the notice was last issued; a changed notice is issued again")
 
 
 class HeldTruck(BaseModel):

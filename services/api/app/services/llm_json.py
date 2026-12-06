@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: Apache-2.0
 """One small call to the local model (Ollama) that must answer in a JSON shape.
 
-Shared by the AI helpers that run inside an API request (complaint pre-fill, customer message,
-shift summary). Code owns the facts; the model only suggests values or prose, and a human reviews
+Shared by the AI helpers that run inside an API request (complaint pre-fill, customer messages).
+Code owns the facts; the model only suggests values or prose, and a human reviews
 before anything is saved or sent. Every failure (off, slow, bad JSON) is `None`, so each caller
 falls back to a no-AI path. Report drafting keeps its own call in report_prose.py.
 """

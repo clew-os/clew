@@ -49,6 +49,8 @@ REASON_LABEL_VI = {
     "P4_SAMPLE_UNDER_MINIMUM": "Mẫu lưu dưới mức tối thiểu",
     "P4_DISCARD_BEFORE_RETENTION": "Hủy mẫu trước hạn lưu",
     "P4_DISCARD_DURING_INCIDENT": "Hủy mẫu khi đang có sự cố",
+    "P5_SAME_PERSON": "Người đề nghị đóng sự cố tự duyệt",
+    "P5_REPORT_NOT_APPROVED": "Đề nghị đóng sự cố khi báo cáo chưa được phê duyệt",
 }
 
 

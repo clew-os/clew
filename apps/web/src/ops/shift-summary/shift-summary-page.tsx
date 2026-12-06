@@ -8,6 +8,7 @@ import { canDo } from "../../auth/roles";
 import { QueryBoundary } from "../../components/query-boundary";
 import { Card, Field, PageTitle, RoleNotice, inputClass } from "../../components/ui-primitives";
 import { useBusinessClock } from "../../layout/business-clock";
+import { formatServiceDate } from "../../lib/format-date-vi";
 import { blockRows, openItemSections, summaryRows } from "../../lib/shift-summary-rows";
 
 /** "Tóm tắt ca" for the director: the numbers of one service day from the database, plus what is still open right now. */
@@ -39,7 +40,7 @@ export function ShiftSummaryPage() {
       <div className="space-y-4">
         <QueryBoundary query={summary}>
           {(s) => (
-            <Card title={`Số liệu ngày ${s.date}`}>
+            <Card title={`Số liệu ngày ${formatServiceDate(s.date)}`}>
               <table className="w-full text-lg">
                 <tbody>
                   {summaryRows(s).map((r) => (

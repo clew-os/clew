@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: The Clew Authors
 // SPDX-License-Identifier: Apache-2.0
-import type { OpenItems, ShiftSummary } from "@clew/api-client";
+import { type OpenItems, type ShiftSummary, plainNumber } from "@clew/api-client";
+import { formatServiceDate } from "./format-date-vi";
 import { mealSlotLabel } from "./labels-vi";
 
 export interface SummaryRow {
@@ -69,17 +70,17 @@ export function openItemSections(o: OpenItems, when: (iso: string) => string): O
     })),
     section("Thông báo thu hồi chưa được khách xác nhận", o.unacknowledged_notices, (x, i) => ({
       key: `${x.incident_code}-${i}`,
-      text: `${x.incident_code}: ${x.delivery_point} (${x.customer_org}), gửi ${when(x.created_at)}`,
+      text: `${x.incident_code}: ${x.delivery_point} (${x.customer_org}), gửi ${when(x.issued_at)}`,
     })),
     section("Chuyến xe đang bị giữ", o.held_trucks, (x) => ({
       key: x.code,
-      text: `${x.code} - ${x.delivery_point}, ${mealSlotLabel(x.meal_slot)} ngày ${x.service_date}`,
+      text: `${x.code} - ${x.delivery_point}, ${mealSlotLabel(x.meal_slot)} ngày ${formatServiceDate(x.service_date)}`,
     })),
     section("Cảnh báo nhiệt độ đang mở", o.open_coldchain_alerts, (x) => ({
       key: `${x.asset_code}-${x.opened_at}`,
-      text: `${x.asset_name} (${x.asset_code}): cao nhất ${x.max_temp_c} °C, từ ${when(x.opened_at)}`,
+      text: `${x.asset_name} (${x.asset_code}): cao nhất ${plainNumber(x.max_temp_c)} °C, từ ${when(x.opened_at)}`,
     })),
-    section("Khiếu nại chưa gắn vào sự cố", o.open_complaints, (x) => ({
+    section("Phản ánh chưa gắn vào sự cố", o.open_complaints, (x) => ({
       key: x.code,
       text: `${x.code} - ${x.delivery_point}, nhận ${when(x.created_at)}, hạn xử lý ${when(x.sla_due_at)}${x.sla_breached ? " (quá hạn)" : ""}`,
       late: x.sla_breached,

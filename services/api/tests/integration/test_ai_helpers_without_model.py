@@ -12,6 +12,7 @@ import pytest
 
 from app.models.incident import RecallNotice
 from app.models.kitchen_and_customers import DeliveryPoint
+from app.routers.incident_customer_message import _notice
 from tests.integration.conftest import owner_execute
 from tests.integration.recall_scene import call, confirm_suspects, ok, open_incident, recall_scene, wait_for
 
@@ -90,6 +91,7 @@ def test_each_notified_customer_gets_its_own_message_and_sees_only_its_own(sessi
 
         notice_id = _point_notice(session_factory, incident, points["truong-a"]["id"])
         try:
+            _locked_read_is_fresh(session_factory, uuid.UUID(incident["id"]), notice_id)
             path = f"{base}/{notice_id}"
             mine = [b for b in ok(call("GET", base, "qa-lan")) if b["notice_id"] == str(notice_id)]
             assert [b["delivery_point"] for b in mine] == [points["truong-a"]["name"]]
@@ -109,10 +111,12 @@ def test_each_notified_customer_gets_its_own_message_and_sees_only_its_own(sessi
             assert [n["kitchen_message"] for n in portal("truong-a")] == [None]  # drafts are never shown
 
             # The message goes to this customer only: another customer's point code is refused, its own name is fine.
-            other = call("PUT", path, "qa-lan", json={"text": f"Như điểm {points['truong-b']['code']}, xin chờ."})
+            seen = drafted["content_basis"]  # the notice as QA saw it when the edit started
+            other_text = f"Như điểm {points['truong-b']['code']}, xin chờ."
+            other = call("PUT", path, "qa-lan", json={"text": other_text, "content_basis": seen})
             assert other.status_code == 422 and points["truong-b"]["code"] in other.json()["error"]["details"]["names"]
             edited = f"Kính gửi {points['truong-a']['name']}, xin đừng dùng 30 suất Canh rau cải trưa 05/12/2026."
-            saved = ok(call("PUT", path, "qa-lan", json={"text": edited}))
+            saved = ok(call("PUT", path, "qa-lan", json={"text": edited, "content_basis": seen}))
             assert saved["draft"] == edited and saved["draft_model"] == "qa" and saved["draft_current"]
 
             stale = call("POST", f"{path}/approve", "qa-lan", json={"text": drafted["draft"]})
@@ -136,10 +140,32 @@ def test_each_notified_customer_gets_its_own_message_and_sees_only_its_own(sessi
             assert [n["kitchen_message"] for n in portal("truong-a")] == [None]
             changed = call("POST", f"{path}/approve", "qa-lan", json={"text": edited})
             assert changed.status_code == 409
+            # An edit begun on the old notice is refused; one begun on the new notice is current at once.
+            fixed = edited + " Bữa trưa 06/12/2026 không được giao."
+            late = call("PUT", path, "qa-lan", json={"text": fixed, "content_basis": seen})
+            assert late.status_code == 409
+            redone = ok(call("PUT", path, "qa-lan", json={"text": fixed, "content_basis": after["content_basis"]}))
+            assert redone["draft_current"] and redone["draft_model"] == "qa"
             redrafted = ok(call("POST", f"{path}/draft", "qa-lan"))
             assert redrafted["draft_current"] and len(redrafted["meals"]) == 2
         finally:
             owner_execute(owner_engine, "DELETE FROM recall_notice WHERE id = :i", i=str(notice_id))
+
+
+def _locked_read_is_fresh(session_factory, incident_id: uuid.UUID, notice_id: uuid.UUID) -> None:
+    """Sessions keep loaded rows after a commit; the locked read must still see another writer's change,
+    or a draft written for an older notice could keep that writer's newer basis."""
+    with session_factory() as mine:
+        assert _notice(mine, incident_id, notice_id).message_draft_basis is None
+        mine.commit()
+        with session_factory() as theirs:
+            theirs.get(RecallNotice, notice_id).message_draft_basis = "f" * 64
+            theirs.commit()
+        assert _notice(mine, incident_id, notice_id, for_update=True).message_draft_basis == "f" * 64
+        mine.rollback()
+    with session_factory() as session:
+        session.get(RecallNotice, notice_id).message_draft_basis = None
+        session.commit()
 
 
 def _held_today() -> dict:

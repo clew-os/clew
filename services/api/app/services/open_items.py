@@ -9,6 +9,7 @@ from app.models.coldchain import AlertStatus, ColdChainAlert
 from app.models.enums import ComplaintStatus, IncidentStatus, ShipmentStatus
 from app.models.incident import Complaint, Incident, IncidentCloseRequest, Lock, RecallNotice
 from app.models.kitchen_and_customers import Asset, CustomerOrg, DeliveryPoint
+from app.models.platform import AuditEvent
 from app.models.shipment import Shipment
 
 LIST_CAP = 50  # each list shows the oldest items; `total` says how many there are in all
@@ -72,9 +73,11 @@ def build_open_items(session: Session) -> dict:
             Incident.code.label("incident_code"),
             DeliveryPoint.name.label("delivery_point"),
             CustomerOrg.name.label("customer_org"),
-            RecallNotice.created_at,
+            AuditEvent.at.label("issued_at"),  # a changed notice is issued again, under a new audit entry
         )
+        .select_from(RecallNotice)
         .join(Incident, Incident.id == RecallNotice.incident_id)
+        .join(AuditEvent, AuditEvent.seq == RecallNotice.audit_seq)
         .join(DeliveryPoint, DeliveryPoint.id == RecallNotice.delivery_point_id)
         .join(CustomerOrg, CustomerOrg.id == RecallNotice.customer_org_id)
         .where(RecallNotice.acknowledged_at.is_(None), Incident.status != IncidentStatus.CLOSED)
@@ -100,14 +103,15 @@ def build_open_items(session: Session) -> dict:
             DeliveryPoint.name.label("delivery_point"),
             Complaint.created_at,
             Complaint.sla_due_at,
-            Complaint.sla_breached,
+            # The sweep sets the flag only every few minutes; a due time already past is late too.
+            (Complaint.sla_breached | func.coalesce(Complaint.sla_due_at < func.now(), False)).label("sla_breached"),
         )
         .join(DeliveryPoint, DeliveryPoint.id == Complaint.delivery_point_id)
         .where(Complaint.status == ComplaintStatus.OPEN)
     )
     return {
         "incidents": _incidents(session),
-        "unacknowledged_notices": _page(session, notices, RecallNotice.id, RecallNotice.created_at, Incident.code),
+        "unacknowledged_notices": _page(session, notices, RecallNotice.id, AuditEvent.at, Incident.code),
         "held_trucks": _page(session, trucks, Shipment.id, Shipment.service_date, Shipment.code),
         "open_coldchain_alerts": _page(session, alerts, ColdChainAlert.id, ColdChainAlert.opened_at, Asset.code),
         "open_complaints": _page(session, complaints, Complaint.id, Complaint.created_at, Complaint.code),

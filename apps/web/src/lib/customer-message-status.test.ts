@@ -18,6 +18,7 @@ const base: CustomerMessage = {
   meals: [meal],
   draft: null,
   draft_model: null,
+  content_basis: "b".repeat(64),
   draft_current: false,
   approved: null,
   approved_by: null,

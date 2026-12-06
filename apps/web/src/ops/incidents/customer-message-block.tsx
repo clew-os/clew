@@ -24,6 +24,8 @@ export function CustomerMessageBlock({ incidentId, message: m, busyAll, onDirtyC
   const approve = useApproveCustomerMessage();
   const [text, setText] = useState("");
   const [dirty, setDirty] = useState(false);
+  // The notice as QA saw it when the edit began: saving refuses (409) if the notice changed since.
+  const [editBasis, setEditBasis] = useState(m.content_basis);
   const ref = { incidentId, noticeId: m.notice_id };
   const busy = busyAll || draft.isPending || save.isPending || approve.isPending;
   const status = messageStatus(m);
@@ -33,6 +35,7 @@ export function CustomerMessageBlock({ incidentId, message: m, busyAll, onDirtyC
     if (!dirty) setText(m.draft ?? "");
   }, [m.draft, dirty]);
   useEffect(() => onDirtyChange(m.notice_id, dirty), [m.notice_id, dirty, onDirtyChange]);
+  useEffect(() => () => onDirtyChange(m.notice_id, false), [m.notice_id, onDirtyChange]);
 
   return (
     <section aria-label={`Lời nhắn cho ${m.delivery_point}`} className="rounded-lg p-3 ring-1 ring-slate-300">
@@ -54,6 +57,7 @@ export function CustomerMessageBlock({ incidentId, message: m, busyAll, onDirtyC
         maxLength={2000}
         placeholder="Chưa có lời nhắn. Bấm 'Soạn bằng AI' hoặc tự gõ."
         onChange={(e) => {
+          if (!dirty) setEditBasis(m.content_basis);
           setText(e.target.value);
           setDirty(true);
         }}
@@ -66,7 +70,7 @@ export function CustomerMessageBlock({ incidentId, message: m, busyAll, onDirtyC
           variant="secondary"
           busy={save.isPending}
           disabled={!dirty || busy || text.trim() === ""}
-          onClick={() => save.mutate({ ...ref, text }, { onSuccess: () => setDirty(false) })}
+          onClick={() => save.mutate({ ...ref, text, contentBasis: editBasis }, { onSuccess: () => setDirty(false) })}
         >
           Lưu chỉnh sửa
         </Button>

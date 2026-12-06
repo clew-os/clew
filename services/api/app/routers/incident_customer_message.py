@@ -35,6 +35,11 @@ router = internal_router(
 
 class MessageIn(BaseModel):
     text: str = Field(min_length=1, max_length=2000)
+    content_basis: str = Field(
+        min_length=64,
+        max_length=64,
+        description="`content_basis` of the notice when QA started editing: 409 if the notice changed since",
+    )
 
 
 class ApproveIn(BaseModel):
@@ -63,6 +68,7 @@ class PointMessageOut(BaseModel):
     draft_model: str | None = Field(
         description="'template' when no AI text was used, 'qa' once QA edited it; else the model name"
     )
+    content_basis: str = Field(description="sha256 of the notice as it is now; an edit sends it back")
     draft_current: bool = Field(description="The draft was written for the notice as it is now")
     approved: str | None
     approved_by: str | None
@@ -89,6 +95,7 @@ def _out(session: DbSession, notice: RecallNotice) -> PointMessageOut:
         ],
         draft=notice.message_draft,
         draft_model=notice.message_model,
+        content_basis=now,
         draft_current=notice.message_draft is not None and notice.message_draft_basis == now,
         approved=notice.message_final,
         approved_by=notice.message_approved_by,
@@ -99,7 +106,11 @@ def _out(session: DbSession, notice: RecallNotice) -> PointMessageOut:
 
 def _notice(session: DbSession, incident_id: uuid.UUID, notice_id: uuid.UUID, for_update=False) -> RecallNotice:
     query = select(RecallNotice).where(RecallNotice.id == notice_id, RecallNotice.incident_id == incident_id)
-    notice = session.scalar(query.with_for_update() if for_update else query)
+    if for_update:
+        # Sessions keep loaded rows after a commit: re-read the locked row, or a write equal to the stale
+        # value would be skipped and the basis written by someone else meanwhile would stay.
+        query = query.with_for_update().execution_options(populate_existing=True)
+    notice = session.scalar(query)
     if notice is None:
         raise not_found("notice")
     return notice
@@ -144,12 +155,15 @@ def draft_message(incident_id: uuid.UUID, notice_id: uuid.UUID, session: DbSessi
 @router.put("/{incident_id}/customer-messages/{notice_id}", response_model=PointMessageOut)
 def edit_message(incident_id: uuid.UUID, notice_id: uuid.UUID, req: MessageIn, session: DbSession):
     notice = _notice(session, incident_id, notice_id, for_update=True)
+    if req.content_basis != customer_message.basis(notice.content):
+        raise AppError(
+            409, ReasonCode.CONFLICT, "Thông báo của điểm giao này vừa đổi - tải lại trang, đọc lại các bữa rồi sửa"
+        )
     text = req.text.strip()
     _refuse_other_customers(session, notice, text)
     if text != notice.message_draft:
-        # An edit keeps the basis of the draft it started from: an outdated draft must be drafted again.
-        notice.message_draft_basis = notice.message_draft_basis or customer_message.basis(notice.content)
-        notice.message_draft, notice.message_model = text, "qa"
+        # QA wrote this while seeing the notice as it is now, so the text is current even if the draft wasn't.
+        notice.message_draft, notice.message_model, notice.message_draft_basis = text, "qa", req.content_basis
     session.commit()
     return _out(session, notice)
 
