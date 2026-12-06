@@ -3,6 +3,7 @@
 """Mẫu 2: open a cooking batch, add inputs (lots or intermediate batches), finish under P2."""
 
 import uuid
+from decimal import Decimal
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, aliased
@@ -17,7 +18,13 @@ from app.models.cooking import BatchInput, CookingBatch, Dish
 from app.models.enums import BatchStatus, LotStatus
 from app.models.kitchen_and_customers import Kitchen
 from app.models.supplier_and_lots import Ingredient, IngredientLot
-from app.rules.cooking_rules import FinishSnapshot, LotUseSnapshot, check_finish, check_lot_use
+from app.rules.cooking_rules import (
+    FinishSnapshot,
+    LotUseSnapshot,
+    check_finish,
+    check_intermediate_use,
+    check_lot_use,
+)
 from app.rules.rule_result import RuleResult
 from app.rules.thresholds import load_thresholds
 from app.schemas.kitchen_operations import BatchFinishIn, BatchIn, BatchInputIn
@@ -69,6 +76,18 @@ def _assert_lot_has_enough(
     enforce(session, check_lot_use(snapshot, qty_kg), principal, "batch", batch.id, {"input": f"lot:{lot.id}"})
 
 
+def _assert_intermediate_has_enough(
+    session: Session, principal: Principal, batch: CookingBatch, source: CookingBatch, qty_kg
+) -> None:
+    """P2: an intermediate (dish with no serving size, e.g. a broth) is produced in kg; inputs
+    cannot take more than what is left of it. Same advisory lock as above."""
+    used = session.scalar(
+        select(func.coalesce(func.sum(BatchInput.qty_kg), 0)).where(BatchInput.input_batch_id == source.id)
+    )
+    result = check_intermediate_use(source.batch_code, Decimal(source.portions_produced or 0), used, qty_kg)
+    enforce(session, result, principal, "batch", batch.id, {"input": f"batch:{source.id}"})
+
+
 def add_input(session: Session, principal: Principal, batch_id: uuid.UUID, req: BatchInputIn) -> BatchInput:
     batch = get_or_404(session, CookingBatch, batch_id, "batch", for_update=True)
     if batch.status != BatchStatus.COOKING:
@@ -87,6 +106,8 @@ def add_input(session: Session, principal: Principal, batch_id: uuid.UUID, req: 
     lock_guard.assert_input_allowed(session, principal, batch, req.lot_id, req.input_batch_id)
     if req.lot_id is not None:
         _assert_lot_has_enough(session, principal, batch, lot, req.qty_kg)
+    elif session.get(Dish, source.dish_id).portion_size_g == 0:
+        _assert_intermediate_has_enough(session, principal, batch, source, req.qty_kg)
 
     row = BatchInput(
         batch_id=batch.id,

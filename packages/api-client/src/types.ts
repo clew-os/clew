@@ -56,10 +56,11 @@ export interface PokaYokeFinding {
   remaining_minutes?: number;
   eligible_discard_at?: string;
   held_minutes?: number;
-  /** P2_LOT_QTY_EXCEEDED: the lot and its kilograms (decimal strings). */
+  /** P2_LOT_QTY_EXCEEDED / P2_INTERMEDIATE_QTY_EXCEEDED: the source and its kilograms (decimal strings). */
   lot?: string;
   requested_kg?: string;
   received_kg?: string;
+  produced_kg?: string;
   used_kg?: string;
   remaining_kg?: string;
   locks?: LockHit[];

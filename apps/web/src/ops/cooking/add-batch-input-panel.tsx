@@ -8,6 +8,7 @@ import { QueryBoundary } from "../../components/query-boundary";
 import { Button, Field, inputClass } from "../../components/ui-primitives";
 import { ViolationBanner } from "../../components/violation-banner";
 import { parseDecimal } from "../../lib/decimal";
+import { batchUnit } from "../../lib/dish-units";
 import { LotPicker } from "./lot-picker";
 
 type Source = "lot" | "batch";
@@ -63,11 +64,14 @@ export function AddBatchInputPanel(props: { batch: Batch; finishedBatches: Batch
       ) : (
         <select className={inputClass} value={inputBatchId} onChange={(e) => setInputBatchId(e.target.value)} aria-label="Mẻ bán thành phẩm">
           <option value="">- Chọn mẻ đã hoàn tất -</option>
-          {props.finishedBatches.map((b) => (
-            <option key={b.id} value={b.id}>
-              {b.batch_code} - {props.dishes.find((d) => d.id === b.dish_id)?.name ?? "Món"}
-            </option>
-          ))}
+          {props.finishedBatches.map((b) => {
+            const dish = props.dishes.find((d) => d.id === b.dish_id);
+            return (
+              <option key={b.id} value={b.id}>
+                {b.batch_code} - {dish?.name ?? "Món"} ({b.portions_produced ?? 0} {batchUnit(dish)})
+              </option>
+            );
+          })}
         </select>
       )}
       <div className="flex flex-wrap items-end gap-3">

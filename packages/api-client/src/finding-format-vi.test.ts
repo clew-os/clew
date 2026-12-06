@@ -79,6 +79,20 @@ describe("describeFindingVi for a lot used beyond what is left", () => {
     expect(v.measuredLimit).toBeUndefined();
     expect(v.context).toEqual(["Lô LOT-1: nhận 6 kg, đã dùng 0 kg, còn 6 kg; muốn dùng 10 kg"]);
   });
+
+  it("does the same for an intermediate batch", () => {
+    const v = describeFindingVi({
+      rule: "P2",
+      code: "P2_INTERMEDIATE_QTY_EXCEEDED",
+      batch: "B-BROTH",
+      requested_kg: "60",
+      produced_kg: "254",
+      used_kg: "195.000",
+      remaining_kg: "59.000",
+    });
+    expect(v.subject).toBe("Mẻ B-BROTH");
+    expect(v.context).toEqual(["Nấu ra 254 kg, đã dùng 195 kg, còn 59 kg; muốn dùng 60 kg"]);
+  });
 });
 
 describe("plainNumber", () => {

@@ -14,7 +14,7 @@ from app.core.database import get_or_404
 from app.core.errors import AppError
 from app.core.principal import Principal
 from app.core.reason_codes import ReasonCode
-from app.models.cooking import CookingBatch, PortionCheck
+from app.models.cooking import CookingBatch, Dish, PortionCheck
 from app.models.enums import BatchStatus, ShipmentStatus
 from app.models.kitchen_and_customers import DeliveryPoint, Kitchen
 from app.models.shipment import Shipment, ShipmentItem
@@ -66,6 +66,11 @@ def add_item(session: Session, principal: Principal, shipment_id: uuid.UUID, req
     batch = get_or_404(session, CookingBatch, req.batch_id, "batch")
     if batch.status != BatchStatus.FINISHED:
         raise _conflict("Only finished batches can be shipped")
+    if session.get(Dish, batch.dish_id).portion_size_g == 0:
+        # An intermediate (e.g. a broth) goes into other dishes; it is on no customer's menu.
+        intermediate = RuleResult()
+        intermediate.block("P3", ReasonCode.P3_DISH_NOT_IN_MENU, batch=batch.batch_code)
+        enforce(session, intermediate, principal, "shipment", shipment.id)
     lock_guard.assert_dispatchable(session, principal, shipment, extra_batch=batch.id)
     if shipment.status not in OPEN_STATUSES:
         raise _conflict(f"Shipment is {shipment.status}")

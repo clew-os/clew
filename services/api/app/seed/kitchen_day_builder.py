@@ -17,6 +17,8 @@ from app.seed.master_data_loader import MasterData
 
 Clock = Callable[[int], datetime]  # minutes relative to the day's anchor -> UTC instant
 INTERMEDIATE = "NUOC-DUNG"
+# The broth batch makes 30 % more than the seeded dishes use, so the demo can still take some.
+BROTH_SPARE = Decimal("1.3")
 SEED_ACTOR = "seed"
 
 
@@ -44,7 +46,7 @@ class KitchenDayBuilder:
                 broth_kg += Decimal(str(dish.get("components", {}).get(INTERMEDIATE, 0))) * total
         # Intermediate dish: its "portions" are kilograms of broth.
         for ing, kg in self.dishes[INTERMEDIATE]["recipe"].items():
-            needs[ing] = needs.get(ing, Decimal(0)) + Decimal(str(kg)) * broth_kg
+            needs[ing] = needs.get(ing, Decimal(0)) + Decimal(str(kg)) * broth_kg * BROTH_SPARE
         return needs
 
     def broth_kg(self, slots: list[str]) -> int:
@@ -53,7 +55,7 @@ class KitchenDayBuilder:
             total = sum(self.portions(slot).values())
             for code in self.m.raw["meal_plan"][slot]["dishes"]:
                 kg += Decimal(str(self.dishes[code].get("components", {}).get(INTERMEDIATE, 0))) * total
-        return int(kg.to_integral_value()) + 1
+        return int((kg * BROTH_SPARE).to_integral_value()) + 1
 
     # -- receiving ------------------------------------------------------------
     def receive(

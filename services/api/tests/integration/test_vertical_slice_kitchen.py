@@ -220,3 +220,16 @@ def test_seeded_lunch_is_ready_to_dispatch_and_status_tracks_it():
     status = ok(call("GET", f"/meal-services/{today}/lunch/status", "qa-lan"))
     steps = {s["key"]: s["done"] for s in status["steps"]}
     assert steps["menu"] and steps["cooked"] and steps["samples"] and steps["form3"]
+
+
+def test_intermediate_is_never_put_on_a_truck():
+    today = str(service_date())
+    batches = ok(call("GET", f"/batches?day={today}", "chef-hung"))
+    broth = next((b for b in batches if b["batch_code"].endswith("lunch-NUOC-DUNG")), None)
+    shipments = ok(call("GET", "/shipments", "chef-hung"))
+    if broth is None or not shipments:
+        pytest.skip("run `scripts/demo-reset.sh baseline` first")
+    res = call(
+        "POST", f"/shipments/{shipments[0]['id']}/items", "chef-hung", json={"batch_id": broth["id"], "portions": 1}
+    )
+    blocked(res, "P3", "P3_DISH_NOT_IN_MENU")

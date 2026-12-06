@@ -10,6 +10,7 @@ import { ViolationBanner } from "../../components/violation-banner";
 import { useBusinessClock } from "../../layout/business-clock";
 import { SHIPMENT_STATUS_LABELS_VI } from "../../lib/labels-vi";
 import { DisposeShipmentPanel } from "./dispose-shipment-panel";
+import { isIntermediate } from "../../lib/dish-units";
 import { AddShipmentItemForm } from "./add-shipment-item-form";
 import { PortionCheckForm } from "./portion-check-form";
 
@@ -72,7 +73,13 @@ export function ShipmentCard(props: { shipment: Shipment; batches: Batch[]; dish
         <div className="mt-3">
           <AddShipmentItemForm
             shipmentId={shipment.id}
-            batches={props.batches.filter((b) => b.status === "finished" && b.meal_slot === shipment.meal_slot)}
+            batches={props.batches.filter(
+              (b) =>
+                b.status === "finished" &&
+                b.meal_slot === shipment.meal_slot &&
+                !isIntermediate(props.dishes.find((d) => d.id === b.dish_id)) &&
+                !shipment.items.some((i) => i.batch_id === b.id),
+            )}
             dishes={props.dishes}
           />
         </div>

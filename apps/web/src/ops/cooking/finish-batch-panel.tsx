@@ -9,18 +9,19 @@ import { ViolationBanner } from "../../components/violation-banner";
 import { parseDecimal } from "../../lib/decimal";
 
 /** Mẫu 2: finish a batch with core temperature and portions. The server applies P2. */
-export function FinishBatchPanel({ batch, onClose }: { batch: Batch; onClose: () => void }) {
+export function FinishBatchPanel({ batch, unit, onClose }: { batch: Batch; unit: "kg" | "suất"; onClose: () => void }) {
   const finish = useFinishBatch();
   const minTemp = useThresholds().data?.core_temp_min_c?.value;
   const [temp, setTemp] = useState("");
   const [portions, setPortions] = useState(String(batch.portions_planned));
   const [localError, setLocalError] = useState<string>();
+  const amountLabel = unit === "kg" ? "Khối lượng thực tế (kg)" : "Số suất thực tế";
 
   function submit() {
     const coreTemp = parseDecimal(temp);
     const produced = parseDecimal(portions);
     if (coreTemp === undefined) return setLocalError("Nhập nhiệt độ tâm đo được (°C).");
-    if (produced === undefined || !Number.isInteger(produced) || produced < 0) return setLocalError("Nhập số suất thực tế.");
+    if (produced === undefined || !Number.isInteger(produced) || produced < 0) return setLocalError(`Nhập ${amountLabel.toLowerCase()}.`);
     setLocalError(undefined);
     finish.mutate({ batchId: batch.id, body: { core_temp_c: coreTemp, portions_produced: produced } }, { onSuccess: onClose });
   }
@@ -37,7 +38,7 @@ export function FinishBatchPanel({ batch, onClose }: { batch: Batch; onClose: ()
           </Field>
         </div>
         <div className="w-56">
-          <Field label="Số suất thực tế">
+          <Field label={amountLabel}>
             <input className={inputClass} inputMode="numeric" value={portions} onChange={(e) => setPortions(e.target.value)} />
           </Field>
         </div>

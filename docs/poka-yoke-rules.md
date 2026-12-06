@@ -66,6 +66,7 @@ Defaults are the seed values (`services/api/app/seed/master-data.yaml`).
 | `P2_CORE_TEMP_BELOW_MIN` | Core temperature below `core_temp_min_c`, or not recorded |
 | `P2_INPUT_LOCKED` | An input, or anything upstream of the batch, is locked by an incident; also when the lineage cannot be walked (fail closed) |
 | `P2_LOT_QTY_EXCEEDED` | An input takes more from a lot than is left of it (received minus what other inputs already used) |
+| `P2_INTERMEDIATE_QTY_EXCEEDED` | Same for an intermediate batch (a dish with `portion_size_g: 0`, e.g. a broth, produced in kg) |
 
 An input batch (e.g. a broth) must be another finished batch cooked for the
 same service day, otherwise `409`: cooked food is not carried over to another day.
@@ -76,7 +77,7 @@ same service day, otherwise `409`: cooked food is not carried over to another da
 | `P3_MISSING_FORM_1` | A lot behind a batch lacks an accepted receiving with documents |
 | `P3_MISSING_FORM_2` | A batch on the truck is not finished |
 | `P3_MISSING_FORM_3` | No portion check (Mẫu 3) for a batch on this shipment |
-| `P3_DISH_NOT_IN_MENU` | The dish is not on that customer's menu for that meal |
+| `P3_DISH_NOT_IN_MENU` | The dish is not on that customer's menu for that meal; an intermediate (`portion_size_g: 0`) is refused when it is put on a truck |
 | `P3_HOLD_TIME_EXCEEDED` | Cooked more than `dispatch_hold_max_min` ago |
 | `P3_SAMPLE_MISSING` | Meal of `sample_required_min_portions`+ portions without a retained sample |
 | `P3_SHIPMENT_HELD` / `P3_UPSTREAM_LOCKED` | Shipment held, or anything upstream locked by an incident |

@@ -4,7 +4,13 @@ from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 
 from app.core.reason_codes import ReasonCode as RC
-from app.rules.cooking_rules import FinishSnapshot, LotUseSnapshot, check_finish, check_lot_use
+from app.rules.cooking_rules import (
+    FinishSnapshot,
+    LotUseSnapshot,
+    check_finish,
+    check_intermediate_use,
+    check_lot_use,
+)
 from app.rules.receiving_rules import LineSnapshot, ReceivingSnapshot, SupplierSnapshot, check_receiving
 from app.rules.thresholds import DEFAULTS, Thresholds
 
@@ -112,3 +118,16 @@ def test_lot_already_overdrawn_reports_nothing_left():
     result = check_lot_use(lot, Decimal("1"))
     assert result.codes() == [RC.P2_LOT_QTY_EXCEEDED]
     assert result.violations[0].details["remaining_kg"] == "0"
+
+
+def test_intermediate_use_counts_kilograms_left_of_the_batch():
+    assert check_intermediate_use("B-BROTH", Decimal("254"), Decimal("195"), Decimal("59")).ok
+    result = check_intermediate_use("B-BROTH", Decimal("254"), Decimal("195"), Decimal("60"))
+    assert result.codes() == [RC.P2_INTERMEDIATE_QTY_EXCEEDED]
+    assert result.violations[0].details == {
+        "batch": "B-BROTH",
+        "requested_kg": "60",
+        "produced_kg": "254",
+        "used_kg": "195",
+        "remaining_kg": "59",
+    }

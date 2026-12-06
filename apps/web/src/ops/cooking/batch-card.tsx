@@ -4,6 +4,7 @@ import type { Batch, Dish } from "@clew/api-client";
 import { useState } from "react";
 import { Badge, Button, Card } from "../../components/ui-primitives";
 import { useBusinessClock } from "../../layout/business-clock";
+import { batchUnit } from "../../lib/dish-units";
 import { BATCH_STATUS_LABELS_VI } from "../../lib/labels-vi";
 import { AddBatchInputPanel } from "./add-batch-input-panel";
 import { FinishBatchPanel } from "./finish-batch-panel";
@@ -17,6 +18,7 @@ export function BatchCard(props: { batch: Batch; dishes: Dish[]; finishedBatches
   const [panel, setPanel] = useState<Panel>(null);
   const dish = props.dishes.find((d) => d.id === batch.dish_id);
   const cooking = batch.status === "cooking";
+  const unit = batchUnit(dish);
 
   return (
     <Card
@@ -33,10 +35,12 @@ export function BatchCard(props: { batch: Batch; dishes: Dish[]; finishedBatches
         {batch.core_temp_c !== null && <>Nhiệt độ tâm {batch.core_temp_c} °C. </>}
         {batch.portions_produced !== null ? (
           <>
-            {batch.portions_produced}/{batch.portions_planned} suất.
+            {batch.portions_produced}/{batch.portions_planned} {unit}.
           </>
         ) : (
-          <>Dự kiến {batch.portions_planned} suất.</>
+          <>
+            Dự kiến {batch.portions_planned} {unit}.
+          </>
         )}
       </p>
       {batch.status === "finished" && <PrintForm2Button batch={batch} />}
@@ -58,7 +62,7 @@ export function BatchCard(props: { batch: Batch; dishes: Dish[]; finishedBatches
               onClose={() => setPanel(null)}
             />
           )}
-          {panel === "finish" && <FinishBatchPanel batch={batch} onClose={() => setPanel(null)} />}
+          {panel === "finish" && <FinishBatchPanel batch={batch} unit={unit} onClose={() => setPanel(null)} />}
         </div>
       )}
     </Card>

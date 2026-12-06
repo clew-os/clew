@@ -6,6 +6,7 @@ import { useStartBatch } from "../../api/mutations";
 import { Button, Card, Field, inputClass } from "../../components/ui-primitives";
 import { ViolationBanner } from "../../components/violation-banner";
 import { useBusinessClock } from "../../layout/business-clock";
+import { isIntermediate } from "../../lib/dish-units";
 import { mealSlotLabel } from "../../lib/labels-vi";
 import { parsePositiveInt } from "../../lib/decimal";
 
@@ -16,11 +17,13 @@ export function StartBatchForm({ dishes, slot }: { dishes: Dish[]; slot: MealSlo
   const [dishId, setDishId] = useState("");
   const [portions, setPortions] = useState("");
   const [localError, setLocalError] = useState<string>();
+  const byKg = isIntermediate(dishes.find((d) => d.id === dishId));
+  const amountLabel = byKg ? "Khối lượng dự kiến (kg)" : "Số suất dự kiến";
 
   function submit() {
     const planned = parsePositiveInt(portions);
     if (!dishId) return setLocalError("Chọn món.");
-    if (planned === undefined) return setLocalError("Nhập số suất dự kiến (số nguyên lớn hơn 0).");
+    if (planned === undefined) return setLocalError(`Nhập ${amountLabel.toLowerCase()} (số nguyên lớn hơn 0).`);
     setLocalError(undefined);
     start.mutate(
       { dish_id: dishId, service_date: clock.day(), meal_slot: slot, portions_planned: planned },
@@ -44,7 +47,7 @@ export function StartBatchForm({ dishes, slot }: { dishes: Dish[]; slot: MealSlo
           </Field>
         </div>
         <div className="w-48">
-          <Field label="Số suất dự kiến">
+          <Field label={amountLabel}>
             <input className={inputClass} inputMode="numeric" value={portions} onChange={(e) => setPortions(e.target.value)} />
           </Field>
         </div>

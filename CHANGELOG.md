@@ -19,10 +19,17 @@ and the project uses [Semantic Versioning](https://semver.org/).
   (received minus what other inputs already used). The API answers `P2_LOT_QTY_EXCEEDED` and the
   red banner shows received, used, left and asked, in kilograms. Before, 10 kg could be taken
   from a 6 kg lot.
+- Intermediates (a dish with no serving size, e.g. the broth): the web app counts them in kg
+  instead of "suất" when starting, finishing and using a batch. Inputs cannot take more broth than
+  is left of the batch (`P2_INTERMEDIATE_QTY_EXCEEDED`), and a broth batch can no longer be put on
+  a truck (`P3_DISH_NOT_IN_MENU` when it is added, not only at dispatch).
+- Dispatch: the "Thêm mẻ lên xe" list leaves out batches already on that truck. Adding one twice
+  used to end in a vague "Không thực hiện được".
 
 ### Changed
 - Demo seed: lots hold 30 % more than the seeded batches use (was 10 %), so the walkthrough can
-  still cook extra batches under the new lot limit. Run `make demo-reset` to get the new amounts.
+  still cook extra batches under the new lot limit; the broth batch also makes 30 % more than the
+  seeded dishes use. Run `make demo-reset` to get the new amounts.
 
 ## [1.0.3] - 2026-12-05
 

@@ -1,7 +1,8 @@
 # SPDX-FileCopyrightText: The Clew Authors
 # SPDX-License-Identifier: Apache-2.0
 """P2: finishing a cooking batch needs start/finish times and a core temperature
-at or above `core_temp_min_c`. A lot cannot give more than what is left of it."""
+at or above `core_temp_min_c`. A lot, or an intermediate batch (kg), cannot give more than
+what is left of it."""
 
 from dataclasses import dataclass
 from datetime import datetime
@@ -58,6 +59,23 @@ def check_lot_use(lot: LotUseSnapshot, qty_kg: Decimal) -> RuleResult:
             requested_kg=str(qty_kg),
             received_kg=str(lot.received_kg),
             used_kg=str(lot.used_kg),
+            remaining_kg=str(remaining),
+        )
+    return r
+
+
+def check_intermediate_use(batch_code: str, produced_kg: Decimal, used_kg: Decimal, qty_kg: Decimal) -> RuleResult:
+    """Same for an intermediate batch (e.g. a broth), whose produced amount is in kilograms."""
+    r = RuleResult()
+    remaining = max(produced_kg - used_kg, Decimal(0))
+    if qty_kg > remaining:
+        r.block(
+            "P2",
+            RC.P2_INTERMEDIATE_QTY_EXCEEDED,
+            batch=batch_code,
+            requested_kg=str(qty_kg),
+            produced_kg=str(produced_kg),
+            used_kg=str(used_kg),
             remaining_kg=str(remaining),
         )
     return r
