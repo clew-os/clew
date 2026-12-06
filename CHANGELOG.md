@@ -11,7 +11,22 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.0.3] - 2026-12-06
+
+Clearer wording in the web app, setup steps for Windows, and fixes found by walking a whole
+kitchen day in the app: a lot or a broth batch can no longer give more than is left of it, and a
+batch put on a truck by mistake can be taken off again.
+
 ### Fixed
+- Customer portal: a held shipment now reads "Tạm giữ tại bếp - chưa giao" instead of "Giữ lại -
+  chưa sử dụng", which read as if the school had the food. The acknowledge button says "Xác nhận
+  đã đọc thông báo" instead of "Đã nhận", which read as "food received".
+- Incidents: the cluster suggestion says it waits for QA ("Gợi ý - chờ QA xác nhận"); a destroyed
+  shipment reads "Đã hủy tại bếp" instead of "Đã giữ lại - đã hủy"; the lock result leads with
+  the outcome ("Đã khóa xong (… ms)"); "Đã leo thang giám đốc" is now "Đã báo lên giám đốc".
+- Report draft badges match v1.0.2: "AI viết phần tóm tắt và gợi ý - QA phải đọc lại", and
+  "Bản nháp từ dữ liệu (không dùng AI)" instead of "Bản nháp mẫu", since "mẫu" already means the
+  forms and the retained samples.
 - Goods receipt (Nhận hàng): after a successful receipt the result (receipt code, new lots,
   warnings) now replaces the form, and "Nhận lô hàng khác" brings back an empty form. Before, the
   form was cleared silently while the result appeared at the top of the page, out of view.
@@ -25,35 +40,6 @@ and the project uses [Semantic Versioning](https://semver.org/).
   a truck (`P3_DISH_NOT_IN_MENU` when it is added, not only at dispatch).
 - Dispatch: the "Thêm mẻ lên xe" list leaves out batches already on that truck. Adding one twice
   used to end in a vague "Không thực hiện được".
-- Dispatch: a new truck took the code of an existing one when an earlier truck of the same point
-  had been deleted; codes now take the first free suffix.
-
-### Added
-- Dispatch: "Gỡ khỏi xe" takes a batch put on a truck by mistake off again (chef), and
-  "Xóa chuyến" deletes an empty truck created by mistake (chef, driver). Both only while the truck
-  has not left and is not held: held food is never released. The batch's Mẫu 3 for that truck is
-  dropped with it, and both actions are in the audit log. New API: `DELETE /shipments/{id}/items/{batch_id}`
-  and `DELETE /shipments/{id}`.
-
-### Changed
-- Demo seed: lots hold 30 % more than the seeded batches use (was 10 %), so the walkthrough can
-  still cook extra batches under the new lot limit; the broth batch also makes 30 % more than the
-  seeded dishes use. Run `make demo-reset` to get the new amounts.
-
-## [1.0.3] - 2026-12-05
-
-Clearer wording in the web app and setup steps for Windows; no change to the rules.
-
-### Fixed
-- Customer portal: a held shipment now reads "Tạm giữ tại bếp - chưa giao" instead of "Giữ lại -
-  chưa sử dụng", which read as if the school had the food. The acknowledge button says "Xác nhận
-  đã đọc thông báo" instead of "Đã nhận", which read as "food received".
-- Incidents: the cluster suggestion says it waits for QA ("Gợi ý - chờ QA xác nhận"); a destroyed
-  shipment reads "Đã hủy tại bếp" instead of "Đã giữ lại - đã hủy"; the lock result leads with
-  the outcome ("Đã khóa xong (… ms)"); "Đã leo thang giám đốc" is now "Đã báo lên giám đốc".
-- Report draft badges match v1.0.2: "AI viết phần tóm tắt và gợi ý - QA phải đọc lại", and
-  "Bản nháp từ dữ liệu (không dùng AI)" instead of "Bản nháp mẫu", since "mẫu" already means the
-  forms and the retained samples.
 
 ### Changed
 - One name for a held shipment across the app: "Đang bị giữ".
@@ -61,9 +47,17 @@ Clearer wording in the web app and setup steps for Windows; no change to the rul
 - Blocking messages name the kitchen step next to the rule ("P3 · Xuất xe" instead of "P3").
 - Complaints past their answer deadline show "Quá hạn phản hồi" instead of "Quá hạn SLA"; a
   retained sample shows "Thời gian lưu còn lại" and "Được hủy từ" instead of "Hạn hủy sớm nhất".
+- Demo seed: lots hold 30 % more than the seeded batches use (was 10 %), so the walkthrough can
+  still cook extra batches under the new lot limit; the broth batch also makes 30 % more than the
+  seeded dishes use. Run `make demo-reset` to get the new amounts.
 
 ### Added
 - Setup steps for Windows (WSL 2 with Docker Desktop) in both READMEs and the deployment guide.
+- Dispatch: "Gỡ khỏi xe" takes a batch put on a truck by mistake off again (chef), and
+  "Xóa chuyến" deletes an empty truck created by mistake (chef, driver). Both only while the truck
+  has not left and is not held: held food is never released. The batch's Mẫu 3 for that truck is
+  dropped with it, and both actions are in the audit log. New API: `DELETE /shipments/{id}/items/{batch_id}`
+  and `DELETE /shipments/{id}`. A new truck takes the first free code, never a deleted truck's.
 
 ## [1.0.2] - 2026-12-05
 
