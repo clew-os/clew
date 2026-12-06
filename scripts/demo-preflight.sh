@@ -10,7 +10,9 @@ ok() { printf '  ok   %s\n' "$1"; }
 warn() { printf '  WARN %s\n' "$1"; }
 
 if command -v caffeinate >/dev/null; then
-  caffeinate -dims -w $$ & ok "caffeinate (display and system stay awake)"
+  # Not tied to this script's PID: the script ends in a minute, the demo lasts longer.
+  nohup caffeinate -dims -t 10800 >/dev/null 2>&1 &
+  ok "caffeinate for 3 hours (display and system stay awake)"
 fi
 
 host=$(date -u +%s)

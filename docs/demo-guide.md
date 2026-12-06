@@ -41,8 +41,12 @@ phone for `/portal`. For a short escalation timer start the stack with
 5. Right after the lock, "Soạn bản nháp" — the report draft. The model writes the summary
    and suggested follow-ups (marked AI); the facts sections come from the database. Without the
    model it is the template. QA reads, edits, approves.
+   Below it, "Lời nhắn gửi khách hàng": the model drafts a short message to the
+   customers from the same facts; QA edits and approves it, and the phone shows
+   it under the notice as "Lời nhắn từ bếp". Customers see only the approved text.
 6. A dispatch attempt for a held truck is blocked. Held food is never released: `qa-lan` records its disposal with "Ghi nhận hủy" (reason required); the truck shows "Đã hủy" and has no actions.
-7. Close: `qa-lan` requests, `approver-ha` approves (the same person cannot).
+7. Close, only once the report is approved: `qa-lan` requests, `approver-ha`
+   approves (the same person cannot) or rejects with a note that QA sees.
 
 ## 3. Operating system, not an app (≈3 min)
 
@@ -55,6 +59,10 @@ phone for `/portal`. For a short escalation timer start the stack with
   after `COLDCHAIN_CHECK_SLA` if nobody acknowledges it.
 - Tamper evidence: copy the anchor printed on a recall notice or the PDF footer,
   verify it; change one audit row in the database → verification names the seq.
+- Local AI, never a decision: as `cskh-thu` paste a call note or a Zalo message
+  into "AI điền sẵn" on the complaint form → the fields fill in for a person to
+  check and send. As `director-nam`, "Tóm tắt ca" shows the day's counts from the
+  database and a short paragraph that may only restate them.
 - Headless core admin: as `sysadmin-khoa` open `/admin` → every core service
   with its health, the running recall process and its open tasks, outbox and
   gateway routes; the same login opens the Keycloak admin console on `:9081`
