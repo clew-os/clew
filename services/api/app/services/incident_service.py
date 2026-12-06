@@ -24,7 +24,7 @@ from app.rules.incident_rules import check_close_request
 from app.rules.rule_result import RuleResult
 from app.schemas.incident import ConfirmSuspectsIn, IncidentIn
 from app.services import lock_service
-from app.services.incident_report_state import reopen_report, withdraw_customer_message
+from app.services.incident_report_state import reopen_report
 from app.services.lineage_query import NodeRef
 from app.services.poka_yoke_logger import enforce
 
@@ -110,7 +110,6 @@ def confirm_suspects(session: Session, principal: Principal, incident_id: uuid.U
     ]
     incident.status = IncidentStatus.CONTAINED
     reopen_report(session, incident, principal.username, "suspects_confirmed")
-    withdraw_customer_message(session, incident, principal.username, "suspects_confirmed")
     emit(
         session,
         "incident.suspects_confirmed",

@@ -1,109 +1,101 @@
 // SPDX-FileCopyrightText: The Clew Authors
 // SPDX-License-Identifier: Apache-2.0
-import { useEffect, useState } from "react";
-import {
-  useApproveCustomerMessage,
-  useCustomerMessage,
-  useDraftCustomerMessage,
-  useSaveCustomerMessage,
-} from "../../api/ai-api";
+import { useCallback, useState } from "react";
+import { useApproveCustomerMessage, useCustomerMessages, useDraftCustomerMessage } from "../../api/ai-api";
 import { currentSession } from "../../auth/keycloak-session";
 import { canDo } from "../../auth/roles";
-import { Badge, Button, Card } from "../../components/ui-primitives";
+import { QueryBoundary } from "../../components/query-boundary";
+import { Button, Card } from "../../components/ui-primitives";
 import { ViolationBanner } from "../../components/violation-banner";
-import { useBusinessClock } from "../../layout/business-clock";
+import { canApprove, needsDraft } from "../../lib/customer-message-status";
+import { CustomerMessageBlock } from "./customer-message-block";
+
+/** Runs `run` over `items`, two at a time (the API lets two model calls run at once), one failure stops nothing. */
+async function twoAtATime<T>(items: T[], run: (item: T) => Promise<unknown>, onError: (e: unknown) => void) {
+  const queue = [...items];
+  const worker = async () => {
+    for (let item = queue.shift(); item !== undefined; item = queue.shift()) {
+      await run(item).catch(onError);
+    }
+  };
+  await Promise.all([worker(), worker()]);
+}
 
 /**
- * "Lời nhắn gửi khách hàng": QA drafts a short message (AI or fixed template), edits it and approves.
- * Only the approved text is shown to customers, on their recall/hold notice in the portal.
+ * "Lời nhắn gửi từng khách hàng": one message per notified delivery point, written from that customer's own
+ * notice. QA drafts (AI or fixed template), edits and approves; the customer sees only the approved text.
  */
 export function CustomerMessageCard({ incidentId }: { incidentId: string }) {
-  const clock = useBusinessClock();
   const allowed = canDo(currentSession().roles, "draftCustomerMessage");
-  const message = useCustomerMessage(incidentId, allowed);
+  const messages = useCustomerMessages(incidentId, allowed);
   const draft = useDraftCustomerMessage();
-  const save = useSaveCustomerMessage();
   const approve = useApproveCustomerMessage();
-  const [text, setText] = useState("");
-  const [dirty, setDirty] = useState(false);
-  const serverDraft = message.data?.draft ?? "";
-
-  // A new draft from the server replaces the editor text unless QA is in the middle of editing.
-  useEffect(() => {
-    if (!dirty) setText(serverDraft);
-  }, [serverDraft, dirty]);
+  const [bulk, setBulk] = useState<{ what: string; done: number; total: number } | null>(null);
+  const [bulkError, setBulkError] = useState<unknown>(null);
+  const [dirty, setDirty] = useState<Record<string, boolean>>({});
+  const onDirtyChange = useCallback((id: string, d: boolean) => setDirty((all) => (all[id] === d ? all : { ...all, [id]: d })), []);
 
   if (!allowed) return null;
-  const data = message.data;
-  const model = data?.draft_model;
-  const badge =
-    model === "qa" ? (
-      <Badge tone="slate">QA đã sửa</Badge>
-    ) : model && model !== "template" ? (
-      <Badge tone="yellow">AI viết - QA phải đọc lại</Badge>
-    ) : (
-      <Badge tone="slate">Mẫu cố định (không dùng AI)</Badge>
-    );
-  const approvedIsCurrent = !!data?.approved && data.approved === data.draft && !dirty;
+  const list = messages.data ?? [];
+  const toDraft = list.filter(needsDraft);
+  const toApprove = list.filter(canApprove);
+  const anyDirty = Object.values(dirty).some(Boolean);
+
+  async function runAll(what: string, items: typeof list, run: (m: (typeof list)[number]) => Promise<unknown>) {
+    setBulkError(null);
+    setBulk({ what, done: 0, total: items.length });
+    const step = (m: (typeof list)[number]) => run(m).finally(() => setBulk((b) => b && { ...b, done: b.done + 1 }));
+    await twoAtATime(items, step, (e) => setBulkError((prev: unknown) => prev ?? e));
+    setBulk(null);
+  }
 
   return (
-    <Card
-      title="Lời nhắn gửi khách hàng"
-      actions={data?.draft ? badge : undefined}
-    >
+    <Card title="Lời nhắn gửi từng khách hàng">
       <p className="mb-3 text-base text-slate-700">
-        Lời nhắn ngắn cho trường học, nhà máy về suất ăn bị giữ hoặc thu hồi. Khách chỉ thấy bản đã duyệt, trên thông báo của họ.
-        Mọi khách có thông báo đều thấy cùng một lời nhắn, nên không ghi tên trường, nhà máy hay điểm giao. Khóa thêm nghi vấn
-        thì lời nhắn đã duyệt được gỡ khỏi cổng khách hàng cho tới khi duyệt lại.
+        Mỗi trường, nhà máy có thông báo nhận một lời nhắn riêng, viết từ chính thông báo của họ: bữa nào, món gì, bao
+        nhiêu suất, đã giao (bếp thu hồi) hay đang giữ tại bếp, và họ cần làm gì. Khách chỉ thấy bản đã duyệt, ngay dưới
+        thông báo của mình. Khóa thêm nghi vấn làm thông báo đổi thì lời nhắn cũ tự gỡ khỏi cổng khách hàng cho tới khi
+        soạn và duyệt lại.
       </p>
-      <div className="mb-3 flex flex-wrap items-center gap-3">
-        <Button
-          variant="secondary"
-          busy={draft.isPending}
-          onClick={() => draft.mutate(incidentId, { onSuccess: () => setDirty(false) })}
-        >
-          {data?.draft ? "Soạn lại bằng AI" : "Soạn bằng AI"}
-        </Button>
-        {draft.isPending && <span role="status" className="text-lg text-slate-700">Đang soạn lời nhắn...</span>}
-      </div>
-      <textarea
-        aria-label="Nội dung lời nhắn gửi khách hàng"
-        className="min-h-40 w-full rounded-lg border border-slate-400 bg-white p-3 text-lg"
-        value={text}
-        maxLength={2000}
-        placeholder="Chưa có lời nhắn. Bấm 'Soạn bằng AI' hoặc tự gõ."
-        onChange={(e) => {
-          setText(e.target.value);
-          setDirty(true);
-        }}
-      />
-      <div className="mt-3 flex flex-wrap items-center gap-3">
-        <Button
-          variant="secondary"
-          busy={save.isPending}
-          disabled={!dirty || draft.isPending || text.trim() === ""}
-          onClick={() => save.mutate({ incidentId, text }, { onSuccess: () => setDirty(false) })}
-        >
-          Lưu chỉnh sửa
-        </Button>
-        <Button
-          busy={approve.isPending}
-          disabled={dirty || draft.isPending || !data?.draft || approvedIsCurrent}
-          onClick={() => approve.mutate({ incidentId, text: data?.draft ?? "" })}
-        >
-          {data?.approved ? "Duyệt và gửi lại" : "Duyệt và gửi"}
-        </Button>
-        {dirty && <span className="text-base text-slate-700">Lưu chỉnh sửa trước khi duyệt.</span>}
-      </div>
-      {data?.approved && data.approved_at && (
-        <p className="mt-3 rounded-lg bg-green-50 p-3 text-base text-green-900">
-          <Badge tone="green">Khách đang thấy</Badge> Duyệt bởi {data.approved_by} lúc {clock.dateTime(data.approved_at)}.
-          {!approvedIsCurrent && " Bản nháp hiện tại khác bản đã duyệt."}
-        </p>
-      )}
-      <div className="mt-3 space-y-3">
-        <ViolationBanner error={message.error ?? draft.error ?? save.error ?? approve.error} />
-      </div>
+      <QueryBoundary query={messages}>
+        {(items) =>
+          items.length === 0 ? (
+            <p className="text-lg text-slate-600">Chưa có thông báo nào. Thông báo có sau khi khóa nghi vấn vài giây.</p>
+          ) : (
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center gap-3">
+                <Button
+                  variant="secondary"
+                  busy={bulk?.what === "draft"}
+                  disabled={!!bulk || anyDirty || toDraft.length === 0}
+                  onClick={() => runAll("draft", toDraft, (m) => draft.mutateAsync({ incidentId, noticeId: m.notice_id }))}
+                >
+                  Soạn cho tất cả ({toDraft.length})
+                </Button>
+                <Button
+                  busy={bulk?.what === "approve"}
+                  disabled={!!bulk || anyDirty || toApprove.length === 0}
+                  onClick={() =>
+                    runAll("approve", toApprove, (m) => approve.mutateAsync({ incidentId, noticeId: m.notice_id, text: m.draft ?? "" }))
+                  }
+                >
+                  Duyệt tất cả bản đã soạn ({toApprove.length})
+                </Button>
+                {bulk && (
+                  <span role="status" className="text-lg text-slate-700">
+                    {bulk.what === "draft" ? "Đang soạn" : "Đang duyệt"} {bulk.done}/{bulk.total}...
+                  </span>
+                )}
+                {anyDirty && !bulk && <span className="text-base text-slate-700">Lưu các chỉnh sửa trước khi làm cho tất cả.</span>}
+              </div>
+              <ViolationBanner error={bulkError} />
+              {items.map((m) => (
+                <CustomerMessageBlock key={m.notice_id} incidentId={incidentId} message={m} busyAll={!!bulk} onDirtyChange={onDirtyChange} />
+              ))}
+            </div>
+          )
+        }
+      </QueryBoundary>
     </Card>
   );
 }

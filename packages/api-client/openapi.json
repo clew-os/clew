@@ -3182,13 +3182,13 @@
         ]
       }
     },
-    "/api/v1/incidents/{incident_id}/customer-message": {
+    "/api/v1/incidents/{incident_id}/customer-messages": {
       "get": {
         "tags": [
           "customer message"
         ],
-        "summary": "Get Message",
-        "operationId": "get_message_api_v1_incidents__incident_id__customer_message_get",
+        "summary": "List Messages",
+        "operationId": "list_messages_api_v1_incidents__incident_id__customer_messages_get",
         "security": [
           {
             "HTTPBearer": []
@@ -3212,7 +3212,11 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/MessageOut"
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PointMessageOut"
+                  },
+                  "title": "Response List Messages Api V1 Incidents  Incident Id  Customer Messages Get"
                 }
               }
             }
@@ -3228,13 +3232,15 @@
             }
           }
         }
-      },
-      "put": {
+      }
+    },
+    "/api/v1/incidents/{incident_id}/customer-messages/{notice_id}/draft": {
+      "post": {
         "tags": [
           "customer message"
         ],
-        "summary": "Edit Message",
-        "operationId": "edit_message_api_v1_incidents__incident_id__customer_message_put",
+        "summary": "Draft Message",
+        "operationId": "draft_message_api_v1_incidents__incident_id__customer_messages__notice_id__draft_post",
         "security": [
           {
             "HTTPBearer": []
@@ -3249,6 +3255,74 @@
               "type": "string",
               "format": "uuid",
               "title": "Incident Id"
+            }
+          },
+          {
+            "name": "notice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Notice Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PointMessageOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/incidents/{incident_id}/customer-messages/{notice_id}": {
+      "put": {
+        "tags": [
+          "customer message"
+        ],
+        "summary": "Edit Message",
+        "operationId": "edit_message_api_v1_incidents__incident_id__customer_messages__notice_id__put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "incident_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Incident Id"
+            }
+          },
+          {
+            "name": "notice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Notice Id"
             }
           }
         ],
@@ -3268,7 +3342,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/MessageOut"
+                  "$ref": "#/components/schemas/PointMessageOut"
                 }
               }
             }
@@ -3286,61 +3360,13 @@
         }
       }
     },
-    "/api/v1/incidents/{incident_id}/customer-message/draft": {
-      "post": {
-        "tags": [
-          "customer message"
-        ],
-        "summary": "Draft Message",
-        "operationId": "draft_message_api_v1_incidents__incident_id__customer_message_draft_post",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "incident_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Incident Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MessageOut"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/incidents/{incident_id}/customer-message/approve": {
+    "/api/v1/incidents/{incident_id}/customer-messages/{notice_id}/approve": {
       "post": {
         "tags": [
           "customer message"
         ],
         "summary": "Approve Message",
-        "operationId": "approve_message_api_v1_incidents__incident_id__customer_message_approve_post",
+        "operationId": "approve_message_api_v1_incidents__incident_id__customer_messages__notice_id__approve_post",
         "security": [
           {
             "HTTPBearer": []
@@ -3355,6 +3381,16 @@
               "type": "string",
               "format": "uuid",
               "title": "Incident Id"
+            }
+          },
+          {
+            "name": "notice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Notice Id"
             }
           }
         ],
@@ -3374,7 +3410,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/MessageOut"
+                  "$ref": "#/components/schemas/PointMessageOut"
                 }
               }
             }
@@ -4849,6 +4885,24 @@
         ],
         "title": "DishOut"
       },
+      "DishPortions": {
+        "properties": {
+          "dish": {
+            "type": "string",
+            "title": "Dish"
+          },
+          "portions": {
+            "type": "integer",
+            "title": "Portions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "dish",
+          "portions"
+        ],
+        "title": "DishPortions"
+      },
       "DrillIn": {
         "properties": {
           "type": {
@@ -5923,6 +5977,39 @@
         ],
         "title": "LotStatus"
       },
+      "MealOut": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "title": "Date",
+            "description": "dd/mm/yyyy"
+          },
+          "meal": {
+            "type": "string",
+            "title": "Meal"
+          },
+          "action": {
+            "type": "string",
+            "title": "Action",
+            "description": "'recall' (delivered, being recalled) or 'hold' (kept at the kitchen)"
+          },
+          "dishes": {
+            "items": {
+              "$ref": "#/components/schemas/DishPortions"
+            },
+            "type": "array",
+            "title": "Dishes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "date",
+          "meal",
+          "action",
+          "dishes"
+        ],
+        "title": "MealOut"
+      },
       "MealServiceStatusOut": {
         "properties": {
           "service_date": {
@@ -6054,76 +6141,6 @@
           "text"
         ],
         "title": "MessageIn"
-      },
-      "MessageOut": {
-        "properties": {
-          "draft": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Draft"
-          },
-          "draft_model": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Draft Model",
-            "description": "'template' when no AI text was used, 'qa' once QA edited it; else the model name"
-          },
-          "approved": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Approved"
-          },
-          "approved_by": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Approved By"
-          },
-          "approved_at": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Approved At"
-          }
-        },
-        "type": "object",
-        "required": [
-          "draft",
-          "draft_model",
-          "approved",
-          "approved_by",
-          "approved_at"
-        ],
-        "title": "MessageOut"
       },
       "NoticeOut": {
         "properties": {
@@ -6414,6 +6431,126 @@
           "model"
         ],
         "title": "ParseTextOut"
+      },
+      "PointMessageOut": {
+        "properties": {
+          "notice_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Notice Id"
+          },
+          "delivery_point": {
+            "type": "string",
+            "title": "Delivery Point"
+          },
+          "customer": {
+            "type": "string",
+            "title": "Customer"
+          },
+          "acknowledged_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acknowledged At"
+          },
+          "meals": {
+            "items": {
+              "$ref": "#/components/schemas/MealOut"
+            },
+            "type": "array",
+            "title": "Meals",
+            "description": "What this customer's notice says, which the message must cover"
+          },
+          "draft": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Draft"
+          },
+          "draft_model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Draft Model",
+            "description": "'template' when no AI text was used, 'qa' once QA edited it; else the model name"
+          },
+          "draft_current": {
+            "type": "boolean",
+            "title": "Draft Current",
+            "description": "The draft was written for the notice as it is now"
+          },
+          "approved": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved"
+          },
+          "approved_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved By"
+          },
+          "approved_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved At"
+          },
+          "approved_shown": {
+            "type": "boolean",
+            "title": "Approved Shown",
+            "description": "The customer sees the approved text (the notice is unchanged since)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "notice_id",
+          "delivery_point",
+          "customer",
+          "acknowledged_at",
+          "meals",
+          "draft",
+          "draft_model",
+          "draft_current",
+          "approved",
+          "approved_by",
+          "approved_at",
+          "approved_shown"
+        ],
+        "title": "PointMessageOut"
       },
       "PortalComplaintIn": {
         "properties": {

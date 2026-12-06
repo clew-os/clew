@@ -13,7 +13,7 @@ import pytest
 from app.models.incident import RecallNotice
 from app.models.kitchen_and_customers import DeliveryPoint
 from tests.integration.conftest import owner_execute
-from tests.integration.recall_scene import call, confirm_suspects, ok, open_incident, recall_scene
+from tests.integration.recall_scene import call, confirm_suspects, ok, open_incident, recall_scene, wait_for
 
 pytestmark = pytest.mark.integration
 PASTE = {"text": "Trưa nay trường A có 12 cháu đau bụng sau bữa ăn"}
@@ -64,71 +64,114 @@ def test_shift_summary_rejects_a_bad_date():
 
 
 def test_customer_message_roles():
-    missing = str(uuid.uuid4())
+    base, notice = f"/incidents/{uuid.uuid4()}/customer-messages", uuid.uuid4()
     for user in ("cskh-thu", "director-nam", "chef-hung", "truong-a"):  # approver-ha also holds qa
-        assert call("GET", f"/incidents/{missing}/customer-message", user).status_code == 403
-        assert call("POST", f"/incidents/{missing}/customer-message/draft", user).status_code == 403
-        approve = call("POST", f"/incidents/{missing}/customer-message/approve", user, json={"text": "x"})
-        assert approve.status_code == 403
-    assert call("GET", f"/incidents/{missing}/customer-message", "qa-lan").status_code == 404
+        assert call("GET", base, user).status_code == 403
+        assert call("POST", f"{base}/{notice}/draft", user).status_code == 403
+        assert call("POST", f"{base}/{notice}/approve", user, json={"text": "x"}).status_code == 403
+    assert call("GET", base, "qa-lan").status_code == 404
 
 
-def test_customer_message_draft_edit_approve_and_only_the_notified_org_sees_it(session_factory, owner_engine):
+def _point_notice(session_factory, incident: dict, point_id: str) -> uuid.UUID:
+    """A notice for a demo customer's point (the scene's own points have no portal user)."""
+    with session_factory() as session:
+        point = session.get(DeliveryPoint, uuid.UUID(point_id))
+        notice = RecallNotice(
+            incident_id=uuid.UUID(incident["id"]),
+            customer_org_id=point.customer_org_id,
+            delivery_point_id=point.id,
+            content={
+                "incident": incident["code"],
+                "title": "Thu hồi / tạm giữ suất ăn",
+                "delivery_point": point.name,
+                "shipments": [
+                    {
+                        "shipment": f"SHP-PROBE-{uuid.uuid4().hex[:6]}",
+                        "service_date": "2026-12-05",
+                        "meal_slot": "lunch",
+                        "action": "recall",
+                        "items": [{"batch": "B-PROBE", "dish": "Canh rau cải", "portions": 30}],
+                    }
+                ],
+            },
+            audit_seq=1,
+            audit_hash="0" * 64,
+        )
+        session.add(notice)
+        session.commit()
+        return notice.id
+
+
+def test_each_notified_customer_gets_its_own_message_and_sees_only_its_own(session_factory, owner_engine):
     points = {p["customer_alias"]: p for p in ok(call("GET", "/delivery-points", "qa-lan"))}
     with recall_scene(session_factory, owner_engine, points=1) as scene:
         incident = open_incident("AI message probe", scene)
         confirm_suspects(incident["id"], scene)
-        base = f"/incidents/{incident['id']}/customer-message"
-        assert ok(call("GET", base, "qa-lan"))["approved"] is None
-        assert call("POST", f"{base}/approve", "qa-lan", json={"text": "x"}).status_code == 422  # nothing drafted
+        base = f"/incidents/{incident['id']}/customer-messages"
+        # The worker writes the scene point's notice: one block per notified point, with that point's meals.
+        [scene_block] = wait_for(lambda: ok(call("GET", base, "qa-lan")), 30, "worker makes the notice")
+        assert {m["action"] for m in scene_block["meals"]} == {"recall", "hold"}  # a dispatched and a planned truck
+        assert scene_block["draft"] is None and scene_block["approved_shown"] is False
 
-        drafted = ok(call("POST", f"{base}/draft", "qa-lan"))
-        assert drafted["draft"] and drafted["approved"] is None
-        if drafted["draft_model"] == "template":  # fixed text built from the facts
-            assert incident["code"] in drafted["draft"] and "triệu chứng" in drafted["draft"]
-
-        # A notice for truong-a's point only; truong-b gets none for this incident.
-        with session_factory() as session:
-            point = session.get(DeliveryPoint, uuid.UUID(points["truong-a"]["id"]))
-            session.add(
-                RecallNotice(
-                    incident_id=uuid.UUID(incident["id"]),
-                    customer_org_id=point.customer_org_id,
-                    delivery_point_id=point.id,
-                    content={"incident": incident["code"], "title": "t", "delivery_point": point.name, "shipments": []},
-                    audit_seq=1,
-                    audit_hash="0" * 64,
-                )
-            )
-            session.commit()
+        notice_id = _point_notice(session_factory, incident, points["truong-a"]["id"])
         try:
+            path = f"{base}/{notice_id}"
+            mine = [b for b in ok(call("GET", base, "qa-lan")) if b["notice_id"] == str(notice_id)]
+            assert [b["delivery_point"] for b in mine] == [points["truong-a"]["name"]]
+            assert call("POST", f"{path}/approve", "qa-lan", json={"text": "x"}).status_code == 422  # nothing drafted
+            elsewhere = f"/incidents/{uuid.uuid4()}/customer-messages/{notice_id}/draft"
+            assert call("POST", elsewhere, "qa-lan").status_code == 404  # the notice belongs to another incident
 
-            def mine(user: str) -> list[dict]:
+            drafted = ok(call("POST", f"{path}/draft", "qa-lan"))
+            assert drafted["draft"] and drafted["draft_current"] and drafted["approved"] is None
+            if drafted["draft_model"] == "template":  # fixed text built from this customer's own notice
+                assert drafted["draft"].startswith(f"Kính gửi {points['truong-a']['name']}")
+                assert "30 suất Canh rau cải" in drafted["draft"] and "05/12/2026" in drafted["draft"]
+
+            def portal(user: str) -> list[dict]:
                 return [n for n in ok(call("GET", "/portal/notices", user)) if n["incident_id"] == incident["id"]]
 
-            assert [n["kitchen_message"] for n in mine("truong-a")] == [None]  # drafts are never shown
+            assert [n["kitchen_message"] for n in portal("truong-a")] == [None]  # drafts are never shown
 
-            # Every notified customer sees the same text, so naming one of them is refused.
-            named = call("PUT", base, "qa-lan", json={"text": f"Điểm {points['truong-a']['code']} đừng dùng suất ăn."})
-            assert named.status_code == 422 and points["truong-a"]["code"] in named.json()["error"]["details"]["names"]
+            # The message goes to this customer only: another customer's point code is refused, its own name is fine.
+            other = call("PUT", path, "qa-lan", json={"text": f"Như điểm {points['truong-b']['code']}, xin chờ."})
+            assert other.status_code == 422 and points["truong-b"]["code"] in other.json()["error"]["details"]["names"]
+            edited = f"Kính gửi {points['truong-a']['name']}, xin đừng dùng 30 suất Canh rau cải trưa 05/12/2026."
+            saved = ok(call("PUT", path, "qa-lan", json={"text": edited}))
+            assert saved["draft"] == edited and saved["draft_model"] == "qa" and saved["draft_current"]
 
-            edited = "Bếp đang giữ lại suất ăn; xin đừng dùng và báo cho bếp nếu có người mệt."
-            saved = ok(call("PUT", base, "qa-lan", json={"text": edited}))
-            assert saved["draft"] == edited and saved["draft_model"] == "qa"  # QA's words now, not the model's
-            assert [n["kitchen_message"] for n in mine("truong-a")] == [None]  # still only a draft
-
-            stale = call("POST", f"{base}/approve", "qa-lan", json={"text": drafted["draft"]})
+            stale = call("POST", f"{path}/approve", "qa-lan", json={"text": drafted["draft"]})
             assert stale.status_code == 409  # QA must approve the text on screen, not an older one
-            approved = ok(call("POST", f"{base}/approve", "qa-lan", json={"text": edited}))
-            assert approved["approved"] == edited and approved["approved_by"] == "qa-lan" and approved["approved_at"]
+            approved = ok(call("POST", f"{path}/approve", "qa-lan", json={"text": edited}))
+            assert approved["approved"] == edited and approved["approved_by"] == "qa-lan" and approved["approved_shown"]
 
-            shown = mine("truong-a")[0]["kitchen_message"]
+            shown = portal("truong-a")[0]["kitchen_message"]
             assert shown["text"] == edited and shown["approved_at"] and "approved_by" not in shown
-            assert mine("truong-b") == []
+            assert portal("truong-b") == []
+            scene_now = next(b for b in ok(call("GET", base, "qa-lan")) if b["notice_id"] == scene_block["notice_id"])
+            assert scene_now["draft"] is None  # one customer's message leaves the others alone
 
-            # A further lock changes what the message would say: it leaves the portal until approved again.
-            confirm_suspects(incident["id"], scene)
-            assert ok(call("GET", base, "qa-lan"))["approved"] is None
-            assert [n["kitchen_message"] for n in mine("truong-a")] == [None]
+            # The notice changes (as after a further lock): the old text leaves the portal and cannot be approved.
+            with session_factory() as session:
+                notice = session.get(RecallNotice, notice_id)
+                notice.content = {**notice.content, "shipments": [*notice.content["shipments"], _held_today()]}
+                session.commit()
+            after = next(b for b in ok(call("GET", base, "qa-lan")) if b["notice_id"] == str(notice_id))
+            assert after["approved"] == edited and not after["approved_shown"] and not after["draft_current"]
+            assert [n["kitchen_message"] for n in portal("truong-a")] == [None]
+            changed = call("POST", f"{path}/approve", "qa-lan", json={"text": edited})
+            assert changed.status_code == 409
+            redrafted = ok(call("POST", f"{path}/draft", "qa-lan"))
+            assert redrafted["draft_current"] and len(redrafted["meals"]) == 2
         finally:
-            owner_execute(owner_engine, "DELETE FROM recall_notice WHERE incident_id = :i", i=incident["id"])
+            owner_execute(owner_engine, "DELETE FROM recall_notice WHERE id = :i", i=str(notice_id))
+
+
+def _held_today() -> dict:
+    return {
+        "shipment": f"SHP-PROBE-{uuid.uuid4().hex[:6]}",
+        "service_date": "2026-12-06",
+        "meal_slot": "lunch",
+        "action": "hold",
+        "items": [{"batch": "B-PROBE", "dish": "Canh rau cải", "portions": 30}],
+    }

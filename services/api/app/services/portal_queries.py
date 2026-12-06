@@ -22,7 +22,7 @@ from app.models.kitchen_and_customers import CustomerOrg, DeliveryPoint
 from app.models.platform import FileObject
 from app.models.shipment import Shipment, ShipmentItem
 from app.schemas.incident import ComplaintIn
-from app.services import complaint_service
+from app.services import complaint_service, customer_message
 
 
 def _org_ids(session: Session, scope: OrgScope) -> list[uuid.UUID]:
@@ -120,6 +120,7 @@ def with_live_status(session: Session, notices: list[RecallNotice]) -> list[dict
     """Notice rows as dicts whose shipments carry the truck's status NOW (held, disposed, ...).
 
     The stored content is left alone: a status change must not ask the customer to acknowledge again.
+    Each row also carries the kitchen's approved message for this customer, while it matches the notice.
     """
     codes = {s["shipment"] for n in notices for s in n.content.get("shipments", [])}
     # .all(): a Result has .keys(), so dict() would treat it as a mapping and fail.
@@ -139,6 +140,7 @@ def with_live_status(session: Session, notices: list[RecallNotice]) -> list[dict
                 "created_at": n.created_at,
                 "acknowledged_at": n.acknowledged_at,
                 "acknowledged_by": n.acknowledged_by,
+                "kitchen_message": customer_message.shown(n),
             }
         )
     return out

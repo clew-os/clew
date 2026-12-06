@@ -12,7 +12,7 @@ from app.core.authorization import org_scope, portal_router
 from app.core.business_time import service_date, utcnow
 from app.core.database import DbSession
 from app.schemas.incident import ComplaintIn, ComplaintOut
-from app.services import customer_message, portal_queries
+from app.services import portal_queries
 
 router = portal_router(prefix="/api/v1/portal", tags=["portal"])
 
@@ -100,13 +100,7 @@ def create_complaint(req: PortalComplaintIn, session: DbSession, principal: Curr
 
 @router.get("/notices", response_model=list[NoticeOut])
 def list_notices(session: DbSession, principal: CurrentPrincipal):
-    notices = portal_queries.notices(session, org_scope(principal))
-    messages = customer_message.approved_for(session, [n.incident_id for n in notices])
-    rows = portal_queries.with_live_status(session, notices)
-    for row in rows:
-        message = messages.get(row["incident_id"])
-        row["kitchen_message"] = KitchenMessageOut(**message) if message else None
-    return rows
+    return portal_queries.with_live_status(session, portal_queries.notices(session, org_scope(principal)))
 
 
 @router.post("/notices/{notice_id}/acknowledge", response_model=NoticeOut)

@@ -13,39 +13,43 @@ export const useParseComplaintText = () =>
     mutationFn: (text) => unwrap(api.POST("/api/v1/complaints/parse-text", { body: { text } })),
   });
 
-export const useCustomerMessage = (incidentId: string, enabled: boolean) =>
+/** One block per notified delivery point: its meals, its draft and its approved message. */
+export const useCustomerMessages = (incidentId: string, enabled: boolean) =>
   useQuery({
-    queryKey: ["customer-message", incidentId],
+    queryKey: ["customer-messages", incidentId],
     enabled,
     queryFn: () =>
-      unwrap(api.GET("/api/v1/incidents/{incident_id}/customer-message", { params: { path: { incident_id: incidentId } } })),
+      unwrap(
+        api.GET("/api/v1/incidents/{incident_id}/customer-messages", { params: { path: { incident_id: incidentId } } }),
+      ),
     staleTime: 5_000,
   });
 
+type NoticeRef = { incidentId: string; noticeId: string };
+const noticePath = (v: NoticeRef) => ({ path: { incident_id: v.incidentId, notice_id: v.noticeId } });
+
 export const useDraftCustomerMessage = () =>
-  useWrite((incidentId: string) =>
-    unwrap(
-      api.POST("/api/v1/incidents/{incident_id}/customer-message/draft", { params: { path: { incident_id: incidentId } } }),
-    ),
+  useWrite((v: NoticeRef) =>
+    unwrap(api.POST("/api/v1/incidents/{incident_id}/customer-messages/{notice_id}/draft", { params: noticePath(v) })),
   );
 
 export const useSaveCustomerMessage = () =>
-  useWrite((v: { incidentId: string; text: string }) =>
+  useWrite((v: NoticeRef & { text: string }) =>
     unwrap(
-      api.PUT("/api/v1/incidents/{incident_id}/customer-message", {
-        params: { path: { incident_id: v.incidentId } },
+      api.PUT("/api/v1/incidents/{incident_id}/customer-messages/{notice_id}", {
+        params: noticePath(v),
         body: { text: v.text },
       }),
     ),
   );
 
-/** Sends the text QA read: the server refuses (409) if someone re-drafted it in the meantime. */
+/** Sends the text QA read: the server refuses (409) if it was re-drafted or the notice changed meanwhile. */
 export const useApproveCustomerMessage = () =>
-  useWrite(({ incidentId, text }: { incidentId: string; text: string }) =>
+  useWrite((v: NoticeRef & { text: string }) =>
     unwrap(
-      api.POST("/api/v1/incidents/{incident_id}/customer-message/approve", {
-        params: { path: { incident_id: incidentId } },
-        body: { text },
+      api.POST("/api/v1/incidents/{incident_id}/customer-messages/{notice_id}/approve", {
+        params: noticePath(v),
+        body: { text: v.text },
       }),
     ),
   );

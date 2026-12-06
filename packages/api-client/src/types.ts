@@ -167,7 +167,7 @@ export type KitchenMessage = Schemas["KitchenMessageOut"];
 
 // AI helpers: suggestions and drafts only, always reviewed by a person.
 export type ComplaintParseResult = Schemas["ParseTextOut"];
-export type CustomerMessage = Schemas["MessageOut"];
+export type CustomerMessage = Schemas["PointMessageOut"];
 export type ShiftSummary = Schemas["ShiftSummaryOut"];
 export type ShiftDraft = Schemas["ShiftDraftOut"];
 

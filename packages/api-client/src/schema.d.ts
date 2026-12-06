@@ -1034,17 +1034,16 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/incidents/{incident_id}/customer-message": {
+    "/api/v1/incidents/{incident_id}/customer-messages": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Get Message */
-        get: operations["get_message_api_v1_incidents__incident_id__customer_message_get"];
-        /** Edit Message */
-        put: operations["edit_message_api_v1_incidents__incident_id__customer_message_put"];
+        /** List Messages */
+        get: operations["list_messages_api_v1_incidents__incident_id__customer_messages_get"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -1052,7 +1051,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/incidents/{incident_id}/customer-message/draft": {
+    "/api/v1/incidents/{incident_id}/customer-messages/{notice_id}/draft": {
         parameters: {
             query?: never;
             header?: never;
@@ -1062,14 +1061,31 @@ export interface paths {
         get?: never;
         put?: never;
         /** Draft Message */
-        post: operations["draft_message_api_v1_incidents__incident_id__customer_message_draft_post"];
+        post: operations["draft_message_api_v1_incidents__incident_id__customer_messages__notice_id__draft_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/incidents/{incident_id}/customer-message/approve": {
+    "/api/v1/incidents/{incident_id}/customer-messages/{notice_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Edit Message */
+        put: operations["edit_message_api_v1_incidents__incident_id__customer_messages__notice_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/incidents/{incident_id}/customer-messages/{notice_id}/approve": {
         parameters: {
             query?: never;
             header?: never;
@@ -1079,7 +1095,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** Approve Message */
-        post: operations["approve_message_api_v1_incidents__incident_id__customer_message_approve_post"];
+        post: operations["approve_message_api_v1_incidents__incident_id__customer_messages__notice_id__approve_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1684,6 +1700,13 @@ export interface components {
             /** Portion Size G */
             portion_size_g: number;
         };
+        /** DishPortions */
+        DishPortions: {
+            /** Dish */
+            dish: string;
+            /** Portions */
+            portions: number;
+        };
         /** DrillIn */
         DrillIn: {
             type: components["schemas"]["LineageNodeType"];
@@ -2080,6 +2103,23 @@ export interface components {
          * @enum {string}
          */
         LotStatus: "in_stock" | "used_up" | "discarded";
+        /** MealOut */
+        MealOut: {
+            /**
+             * Date
+             * @description dd/mm/yyyy
+             */
+            date: string;
+            /** Meal */
+            meal: string;
+            /**
+             * Action
+             * @description 'recall' (delivered, being recalled) or 'hold' (kept at the kitchen)
+             */
+            action: string;
+            /** Dishes */
+            dishes: components["schemas"]["DishPortions"][];
+        };
         /** MealServiceStatusOut */
         MealServiceStatusOut: {
             /**
@@ -2141,22 +2181,6 @@ export interface components {
         MessageIn: {
             /** Text */
             text: string;
-        };
-        /** MessageOut */
-        MessageOut: {
-            /** Draft */
-            draft: string | null;
-            /**
-             * Draft Model
-             * @description 'template' when no AI text was used, 'qa' once QA edited it; else the model name
-             */
-            draft_model: string | null;
-            /** Approved */
-            approved: string | null;
-            /** Approved By */
-            approved_by: string | null;
-            /** Approved At */
-            approved_at: string | null;
         };
         /** NoticeOut */
         NoticeOut: {
@@ -2248,6 +2272,48 @@ export interface components {
              * @default true
              */
             ai_used: boolean;
+        };
+        /** PointMessageOut */
+        PointMessageOut: {
+            /**
+             * Notice Id
+             * Format: uuid
+             */
+            notice_id: string;
+            /** Delivery Point */
+            delivery_point: string;
+            /** Customer */
+            customer: string;
+            /** Acknowledged At */
+            acknowledged_at: string | null;
+            /**
+             * Meals
+             * @description What this customer's notice says, which the message must cover
+             */
+            meals: components["schemas"]["MealOut"][];
+            /** Draft */
+            draft: string | null;
+            /**
+             * Draft Model
+             * @description 'template' when no AI text was used, 'qa' once QA edited it; else the model name
+             */
+            draft_model: string | null;
+            /**
+             * Draft Current
+             * @description The draft was written for the notice as it is now
+             */
+            draft_current: boolean;
+            /** Approved */
+            approved: string | null;
+            /** Approved By */
+            approved_by: string | null;
+            /** Approved At */
+            approved_at: string | null;
+            /**
+             * Approved Shown
+             * @description The customer sees the approved text (the notice is unchanged since)
+             */
+            approved_shown: boolean;
         };
         /** PortalComplaintIn */
         PortalComplaintIn: {
@@ -4746,7 +4812,7 @@ export interface operations {
             };
         };
     };
-    get_message_api_v1_incidents__incident_id__customer_message_get: {
+    list_messages_api_v1_incidents__incident_id__customer_messages_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -4763,7 +4829,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["MessageOut"];
+                    "application/json": components["schemas"]["PointMessageOut"][];
                 };
             };
             /** @description Validation Error */
@@ -4777,12 +4843,45 @@ export interface operations {
             };
         };
     };
-    edit_message_api_v1_incidents__incident_id__customer_message_put: {
+    draft_message_api_v1_incidents__incident_id__customer_messages__notice_id__draft_post: {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 incident_id: string;
+                notice_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PointMessageOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_message_api_v1_incidents__incident_id__customer_messages__notice_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                incident_id: string;
+                notice_id: string;
             };
             cookie?: never;
         };
@@ -4798,7 +4897,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["MessageOut"];
+                    "application/json": components["schemas"]["PointMessageOut"];
                 };
             };
             /** @description Validation Error */
@@ -4812,43 +4911,13 @@ export interface operations {
             };
         };
     };
-    draft_message_api_v1_incidents__incident_id__customer_message_draft_post: {
+    approve_message_api_v1_incidents__incident_id__customer_messages__notice_id__approve_post: {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 incident_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MessageOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    approve_message_api_v1_incidents__incident_id__customer_message_approve_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                incident_id: string;
+                notice_id: string;
             };
             cookie?: never;
         };
@@ -4864,7 +4933,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["MessageOut"];
+                    "application/json": components["schemas"]["PointMessageOut"];
                 };
             };
             /** @description Validation Error */
