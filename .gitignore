@@ -6,9 +6,10 @@
 .env.*
 !.env.example
 
-# Internal notes must never land in the public repo (safety net)
+# Internal notes must never land in the public repo (safety net). `reports/` is anchored to the root:
+# unanchored, it also hid app folders named reports/ (a web page vanished from a merge once).
 plans/
-reports/
+/reports/
 *.local.md
 
 # Python
