@@ -60,8 +60,9 @@ Fixes and additions after the v1.0.3 submission, found by walking the whole demo
     in the paragraph must appear in the table with the same noun ("3 phiếu nhận", not "3 sự cố"),
     and numbers in words are refused. This catches a wrong number, not a wrong meaning, so the
     table stays next to the paragraph.
-  At most two model calls run at once (a busy model counts as absent), and no request holds a
-  database connection while it waits for the model.
+  In the API, at most two of these model calls run at once (a busy model counts as absent), and no
+  request holds a database connection while it waits for the model. The report draft keeps its own
+  call in the worker, outside that limit.
   The API service now also reaches Ollama (`LLM_*` settings in compose).
 
 ### Changed
