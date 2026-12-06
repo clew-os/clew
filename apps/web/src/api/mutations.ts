@@ -17,6 +17,20 @@ export const useAddBatchInput = () =>
     unwrap(api.POST("/api/v1/batches/{batch_id}/inputs", { params: { path: { batch_id: v.batchId } }, body: v.body })),
   );
 
+export const useRemoveBatchInput = () =>
+  useWrite((v: { batchId: string; inputId: string }) =>
+    unwrap(
+      api.DELETE("/api/v1/batches/{batch_id}/inputs/{input_id}", {
+        params: { path: { batch_id: v.batchId, input_id: v.inputId } },
+      }),
+    ),
+  );
+
+export const useCancelBatch = () =>
+  useWrite((batchId: string) =>
+    unwrap(api.POST("/api/v1/batches/{batch_id}/cancel", { params: { path: { batch_id: batchId } } })),
+  );
+
 export const useFinishBatch = () =>
   useWrite((v: { batchId: string; body: Schemas["BatchFinishIn"] }) =>
     unwrap(api.POST("/api/v1/batches/{batch_id}/finish", { params: { path: { batch_id: v.batchId } }, body: v.body })),

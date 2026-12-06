@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useStoreSample } from "../../api/mutations";
 import { useThresholds } from "../../api/read-queries";
 import { Button, Card, Field, inputClass } from "../../components/ui-primitives";
+import { SuccessLine } from "../../components/success-line";
 import { ViolationBanner } from "../../components/violation-banner";
 import { parsePositiveInt } from "../../lib/decimal";
 
@@ -15,6 +16,7 @@ export function StoreSampleForm(props: { batches: Batch[]; dishes: Dish[]; sampl
   const [batchId, setBatchId] = useState("");
   const [qty, setQty] = useState("");
   const [localError, setLocalError] = useState<string>();
+  const [stored, setStored] = useState<string>();
 
   const finished = props.batches.filter((b) => b.status === "finished");
   const dishOf = (b: Batch | undefined) => props.dishes.find((d) => d.id === b?.dish_id);
@@ -30,7 +32,13 @@ export function StoreSampleForm(props: { batches: Batch[]; dishes: Dish[]; sampl
     setLocalError(undefined);
     store.mutate(
       { batch_id: batch.id, ...(liquid ? { qty_ml: amount } : { qty_g: amount }) },
-      { onSuccess: () => { setBatchId(""); setQty(""); } },
+      {
+        onSuccess: (sample) => {
+          setBatchId("");
+          setQty("");
+          setStored(`Đã lưu mẫu ${sample.seal_code}. Xem thẻ mẫu trong danh sách bên dưới.`);
+        },
+      },
     );
   }
 
@@ -39,7 +47,7 @@ export function StoreSampleForm(props: { batches: Batch[]; dishes: Dish[]; sampl
       <div className="flex flex-wrap items-end gap-3">
         <div className="min-w-72 flex-1">
           <Field label="Mẻ đã nấu xong">
-            <select className={inputClass} value={batchId} onChange={(e) => setBatchId(e.target.value)}>
+            <select className={inputClass} value={batchId} onChange={(e) => { setBatchId(e.target.value); setStored(undefined); }}>
               <option value="">- Chọn mẻ -</option>
               {finished.map((b) => (
                 <option key={b.id} value={b.id}>
@@ -52,7 +60,7 @@ export function StoreSampleForm(props: { batches: Batch[]; dishes: Dish[]; sampl
         </div>
         <div className="w-52">
           <Field label={`Lượng mẫu (${unit})`} hint={minimum ? `Tối thiểu ${plainNumber(minimum)} ${unit}` : undefined}>
-            <input className={inputClass} inputMode="numeric" value={qty} onChange={(e) => setQty(e.target.value)} />
+            <input className={inputClass} inputMode="numeric" value={qty} onChange={(e) => { setQty(e.target.value); setStored(undefined); }} />
           </Field>
         </div>
         <Button busy={store.isPending} onClick={submit}>
@@ -60,6 +68,7 @@ export function StoreSampleForm(props: { batches: Batch[]; dishes: Dish[]; sampl
         </Button>
       </div>
       {localError && <p role="alert" className="mt-2 text-lg font-semibold text-red-800">{localError}</p>}
+      <SuccessLine message={stored} />
       <div className="mt-3">
         <ViolationBanner error={store.error} />
       </div>

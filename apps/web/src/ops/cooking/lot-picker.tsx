@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: The Clew Authors
 // SPDX-License-Identifier: Apache-2.0
-import type { Lot } from "@clew/api-client";
+import { type Lot, formatNumberVi } from "@clew/api-client";
 import { useState } from "react";
 import { Badge, inputClass } from "../../components/ui-primitives";
 
@@ -47,7 +47,7 @@ export function LotPicker(props: { lots: Lot[]; value: string; onChange: (lotId:
                 </span>
               </span>
               <span className="flex items-center gap-2">
-                <span className="text-lg">{lot.qty_kg} kg</span>
+                <span className="text-lg">{formatNumberVi(lot.qty_kg)} kg</span>
                 {lot.locked && <Badge tone="red">Đang bị khóa</Badge>}
               </span>
             </button>

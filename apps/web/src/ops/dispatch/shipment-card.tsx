@@ -11,13 +11,14 @@ import { useBusinessClock } from "../../layout/business-clock";
 import { SHIPMENT_STATUS_LABELS_VI } from "../../lib/labels-vi";
 import { DisposeShipmentPanel } from "./dispose-shipment-panel";
 import { isIntermediate } from "../../lib/dish-units";
+import { form3Failed, portionsLeft, truckCanChange } from "../../lib/kitchen-batch-rules";
 import { AddShipmentItemForm } from "./add-shipment-item-form";
 import { PortionCheckForm } from "./portion-check-form";
 
 const OPEN = ["planned", "ready", "held"];
 const disposed = (s: Shipment) => s.status === "disposed";
 
-export function ShipmentCard(props: { shipment: Shipment; batches: Batch[]; dishes: Dish[] }) {
+export function ShipmentCard(props: { shipment: Shipment; allShipments: Shipment[]; batches: Batch[]; dishes: Dish[] }) {
   const { shipment } = props;
   const clock = useBusinessClock();
   const roles = currentSession().roles;
@@ -27,7 +28,7 @@ export function ShipmentCard(props: { shipment: Shipment; batches: Batch[]; dish
   const [checking, setChecking] = useState<string | null>(null);
   const open = OPEN.includes(shipment.status);
   // A held truck keeps its food (the server refuses too); only a truck that has not left can change.
-  const notLeft = shipment.status === "planned" || shipment.status === "ready";
+  const notLeft = truckCanChange(shipment);
   const editable = notLeft && canDo(roles, "removeShipmentItem");
   // A truck created by mistake: delete it once it is empty.
   const deletable = notLeft && shipment.items.length === 0 && canDo(roles, "planShipment");
@@ -67,10 +68,14 @@ export function ShipmentCard(props: { shipment: Shipment; batches: Batch[]; dish
                   <span className="font-mono font-semibold">{item.batch_code}</span> - {item.portions} suất
                 </span>
                 <span className="flex items-center gap-2">
-                  <Badge tone={item.form3_done ? "green" : "yellow"}>{item.form3_done ? "Đã ghi Mẫu 3" : "Chưa ghi Mẫu 3"}</Badge>
-                  {open && !item.form3_done && canDo(roles, "portionCheck") && (
+                  {form3Failed(shipment, item.batch_code) ? (
+                    <Badge tone="red">Mẫu 3 không đạt</Badge>
+                  ) : (
+                    <Badge tone={item.form3_done ? "green" : "yellow"}>{item.form3_done ? "Đã ghi Mẫu 3" : "Chưa ghi Mẫu 3"}</Badge>
+                  )}
+                  {notLeft && !item.form3_done && canDo(roles, "portionCheck") && (
                     <Button variant="secondary" onClick={() => setChecking(checking === item.batch_id ? null : item.batch_id)}>
-                      Ghi Mẫu 3
+                      {form3Failed(shipment, item.batch_code) ? "Ghi lại Mẫu 3" : "Ghi Mẫu 3"}
                     </Button>
                   )}
                   {editable && (
@@ -94,7 +99,7 @@ export function ShipmentCard(props: { shipment: Shipment; batches: Batch[]; dish
       <ViolationBanner error={remove.error} title="Không gỡ được mẻ khỏi xe" />
       <ViolationBanner error={deleteShipment.error} title="Không xóa được chuyến" />
 
-      {open && canDo(roles, "addShipmentItem") && (
+      {notLeft && canDo(roles, "addShipmentItem") && (
         <div className="mt-3">
           <AddShipmentItemForm
             shipmentId={shipment.id}
@@ -103,9 +108,14 @@ export function ShipmentCard(props: { shipment: Shipment; batches: Batch[]; dish
                 b.status === "finished" &&
                 b.meal_slot === shipment.meal_slot &&
                 !isIntermediate(props.dishes.find((d) => d.id === b.dish_id)) &&
-                !shipment.items.some((i) => i.batch_id === b.id),
+                !shipment.items.some((i) => i.batch_id === b.id) &&
+                portionsLeft(b, props.allShipments) > 0, // nothing left of it to put on a truck
             )}
             dishes={props.dishes}
+            leftOf={(id) => {
+              const batch = props.batches.find((b) => b.id === id);
+              return batch ? portionsLeft(batch, props.allShipments) : 0;
+            }}
           />
         </div>
       )}

@@ -9,6 +9,7 @@ import { MealSlotTabs } from "../../components/meal-slot-tabs";
 import { QueryBoundary } from "../../components/query-boundary";
 import { PageTitle, RoleNotice } from "../../components/ui-primitives";
 import { useBusinessClock } from "../../layout/business-clock";
+import { intermediateSources } from "../../lib/kitchen-batch-rules";
 import { MEAL_SLOTS, mealSlotLabel } from "../../lib/labels-vi";
 import { BatchCard } from "./batch-card";
 import { StartBatchForm } from "./start-batch-form";
@@ -37,13 +38,13 @@ export function BatchBoardPage() {
           <QueryBoundary query={batches}>
             {(all) => {
               const inSlot = all.filter((b) => b.meal_slot === slot);
-              const finished = all.filter((b) => b.status === "finished");
+              const intermediates = intermediateSources(all, dishList); // serving dishes never go into another batch
               return (
                 <div className="space-y-4">
                   {canCook ? <StartBatchForm dishes={dishList} slot={slot} /> : <RoleNotice>Chỉ bếp trưởng được bắt đầu, thêm nguyên liệu và hoàn tất mẻ.</RoleNotice>}
                   {inSlot.length === 0 && <p className="p-4 text-lg text-slate-600">Chưa có mẻ nào cho {mealSlotLabel(slot).toLowerCase()}.</p>}
                   {inSlot.map((b) => (
-                    <BatchCard key={b.id} batch={b} dishes={dishList} finishedBatches={finished} canCook={canCook} />
+                    <BatchCard key={b.id} batch={b} dishes={dishList} intermediates={intermediates} canCook={canCook} />
                   ))}
                 </div>
               );

@@ -63,6 +63,11 @@ export interface PokaYokeFinding {
   produced_kg?: string;
   used_kg?: string;
   remaining_kg?: string;
+  /** P3_PORTIONS_EXCEEDED: portions asked, made, already on trucks and still free. */
+  requested?: number;
+  produced?: number;
+  on_trucks?: number;
+  remaining?: number;
   locks?: LockHit[];
   open_incidents?: string[];
 }

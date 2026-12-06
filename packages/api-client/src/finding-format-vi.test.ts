@@ -33,7 +33,7 @@ describe("describeFindingVi", () => {
 
   it("shows limits without trailing zeros", () => {
     const v = describeFindingVi({ rule: "P2", code: "P2_CORE_TEMP_BELOW_MIN", batch: "B-1", measured: "62.5", limit: "75.00" });
-    expect(v.measuredLimit).toBe("Đo được 62.5 °C, giới hạn 75 °C");
+    expect(v.measuredLimit).toBe("Đo được 62,5 °C, giới hạn 75 °C");
   });
 
   it("says the temperature is missing when measured is null", () => {
@@ -95,11 +95,42 @@ describe("describeFindingVi for a lot used beyond what is left", () => {
   });
 });
 
+describe("describeFindingVi for portions on trucks", () => {
+  it("spells out made, on trucks, left and asked", () => {
+    const v = describeFindingVi({
+      rule: "P3",
+      code: "P3_PORTIONS_EXCEEDED",
+      batch: "B-COM",
+      requested: 300,
+      produced: 1300,
+      on_trucks: 1300,
+      remaining: 0,
+    });
+    expect(v.subject).toBe("Mẻ B-COM");
+    expect(v.context).toEqual(["Mẻ làm ra 1300 suất, đã lên xe 1300 suất, còn 0 suất; muốn thêm 300 suất"]);
+  });
+});
+
+describe("describeFindingVi shows kilograms Vietnamese style", () => {
+  it("uses a comma, never a dot that reads as thousands", () => {
+    const v = describeFindingVi({
+      rule: "P2",
+      code: "P2_LOT_QTY_EXCEEDED",
+      lot: "LOT-1",
+      requested_kg: "2.500",
+      received_kg: "101.400",
+      used_kg: "100.000",
+      remaining_kg: "1.400",
+    });
+    expect(v.context).toEqual(["Lô LOT-1: nhận 101,4 kg, đã dùng 100 kg, còn 1,4 kg; muốn dùng 2,5 kg"]);
+  });
+});
+
 describe("plainNumber", () => {
   it("trims server decimals but leaves non-numbers alone", () => {
     expect(plainNumber("4.00")).toBe("4");
     expect(plainNumber("-18.00")).toBe("-18");
-    expect(plainNumber("62.5")).toBe("62.5");
+    expect(plainNumber("62.5")).toBe("62,5");
     expect(plainNumber(75)).toBe("75");
     expect(plainNumber("abc")).toBe("abc");
     expect(plainNumber("")).toBe("");

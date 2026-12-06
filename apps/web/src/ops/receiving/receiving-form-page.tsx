@@ -91,10 +91,17 @@ export function ReceivingFormPage() {
               </Card>
               <Card title="4. Kiểm tra cảm quan">
                 <div className="grid items-end gap-3 md:grid-cols-2">
-                  <label className="flex min-h-12 items-center gap-3 text-lg font-semibold">
-                    <input type="checkbox" className="size-6" checked={sensoryOk} onChange={(e) => setSensoryOk(e.target.checked)} />
-                    Cảm quan đạt (màu, mùi, bao bì)
-                  </label>
+                  <div>
+                    <label className="flex min-h-12 items-center gap-3 text-lg font-semibold">
+                      <input type="checkbox" className="size-6" checked={sensoryOk} onChange={(e) => setSensoryOk(e.target.checked)} />
+                      Cảm quan đạt (màu, mùi, bao bì)
+                    </label>
+                    {!sensoryOk && (
+                      <p role="status" className="rounded-lg bg-yellow-50 p-2 text-base font-semibold text-yellow-900">
+                        Cảm quan không đạt: hệ thống sẽ không cho nhận lô hàng này. Trả hàng lại cho nhà cung cấp.
+                      </p>
+                    )}
+                  </div>
                   <Field label="Test nhanh (nếu có)">
                     <input className={inputClass} value={quickTest} onChange={(e) => setQuickTest(e.target.value)} />
                   </Field>

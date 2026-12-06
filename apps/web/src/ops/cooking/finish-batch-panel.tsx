@@ -21,7 +21,7 @@ export function FinishBatchPanel({ batch, unit, onClose }: { batch: Batch; unit:
     const coreTemp = parseDecimal(temp);
     const produced = parseDecimal(portions);
     if (coreTemp === undefined) return setLocalError("Nhập nhiệt độ tâm đo được (°C).");
-    if (produced === undefined || !Number.isInteger(produced) || produced < 0) return setLocalError(`Nhập ${amountLabel.toLowerCase()}.`);
+    if (produced === undefined || !Number.isInteger(produced) || produced <= 0) return setLocalError(`Nhập ${amountLabel.toLowerCase()} (số nguyên lớn hơn 0).`);
     setLocalError(undefined);
     finish.mutate({ batchId: batch.id, body: { core_temp_c: coreTemp, portions_produced: produced } }, { onSuccess: onClose });
   }
@@ -38,7 +38,7 @@ export function FinishBatchPanel({ batch, unit, onClose }: { batch: Batch; unit:
           </Field>
         </div>
         <div className="w-56">
-          <Field label={amountLabel}>
+          <Field label={amountLabel} hint="Số nguyên lớn hơn 0">
             <input className={inputClass} inputMode="numeric" value={portions} onChange={(e) => setPortions(e.target.value)} />
           </Field>
         </div>

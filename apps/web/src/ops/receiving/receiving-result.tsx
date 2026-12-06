@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: The Clew Authors
 // SPDX-License-Identifier: Apache-2.0
-import { type Ingredient, type ReceivingOut, toFindings } from "@clew/api-client";
+import { type Ingredient, type ReceivingOut, formatNumberVi, toFindings } from "@clew/api-client";
 import { Button } from "../../components/ui-primitives";
 import { ViolationBanner } from "../../components/violation-banner";
 import { useBusinessClock } from "../../layout/business-clock";
@@ -22,8 +22,8 @@ export function ReceivingResult(props: { result: ReceivingOut; ingredients: Ingr
           {result.lots.map((lot) => (
             <li key={lot.id}>
               Lô <span className="font-mono font-bold">{lot.lot_code}</span> -{" "}
-              {ingredients.find((i) => i.id === lot.ingredient_id)?.name ?? "Nguyên liệu"}: {lot.qty_kg} kg
-              {lot.temp_c !== null && `, ${lot.temp_c} °C`}
+              {ingredients.find((i) => i.id === lot.ingredient_id)?.name ?? "Nguyên liệu"}: {formatNumberVi(lot.qty_kg)} kg
+              {lot.temp_c !== null && `, ${formatNumberVi(lot.temp_c)} °C`}
             </li>
           ))}
         </ul>

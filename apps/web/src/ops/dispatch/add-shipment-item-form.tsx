@@ -8,7 +8,13 @@ import { ViolationBanner } from "../../components/violation-banner";
 import { parsePositiveInt } from "../../lib/decimal";
 
 /** Put a finished batch on the truck (chef only). */
-export function AddShipmentItemForm(props: { shipmentId: string; batches: Batch[]; dishes: Dish[] }) {
+export function AddShipmentItemForm(props: {
+  shipmentId: string;
+  batches: Batch[];
+  dishes: Dish[];
+  /** Portions of a batch not yet on any truck. */
+  leftOf: (batchId: string) => number;
+}) {
   const add = useAddShipmentItem();
   const [batchId, setBatchId] = useState("");
   const [portions, setPortions] = useState("");
@@ -16,14 +22,15 @@ export function AddShipmentItemForm(props: { shipmentId: string; batches: Batch[
 
   function choose(id: string) {
     setBatchId(id);
-    const produced = props.batches.find((b) => b.id === id)?.portions_produced;
-    if (produced) setPortions(String(produced));
+    const left = id ? props.leftOf(id) : 0;
+    if (left > 0) setPortions(String(left)); // what is left, not the whole batch
   }
 
   function submit() {
     const amount = parsePositiveInt(portions);
     if (!batchId) return setLocalError("Chọn mẻ đưa lên xe.");
     if (amount === undefined) return setLocalError("Nhập số suất (số nguyên lớn hơn 0).");
+    if (amount > props.leftOf(batchId)) return setLocalError(`Mẻ này chỉ còn ${props.leftOf(batchId)} suất chưa lên xe.`);
     setLocalError(undefined);
     add.mutate(
       { shipmentId: props.shipmentId, body: { batch_id: batchId, portions: amount } },
@@ -40,7 +47,7 @@ export function AddShipmentItemForm(props: { shipmentId: string; batches: Batch[
               <option value="">- Chọn mẻ đã xong -</option>
               {props.batches.map((b) => (
                 <option key={b.id} value={b.id}>
-                  {b.batch_code} - {props.dishes.find((d) => d.id === b.dish_id)?.name ?? "Món"} ({b.portions_produced ?? 0} suất)
+                  {b.batch_code} - {props.dishes.find((d) => d.id === b.dish_id)?.name ?? "Món"} (còn {props.leftOf(b.id)} suất)
                 </option>
               ))}
             </select>

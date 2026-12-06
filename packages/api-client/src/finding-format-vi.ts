@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: The Clew Authors
 // SPDX-License-Identifier: Apache-2.0
+import { formatNumberVi } from "./number-format-vi";
 import { messageForCode } from "./reason-code-messages-vi";
 import type { PokaYokeFinding } from "./types";
 
@@ -50,11 +51,8 @@ export function subjectLabelVi(f: PokaYokeFinding): string | undefined {
   return undefined;
 }
 
-/** The API formats limits as decimals ("4.00"); show them the way people write them ("4"). */
-export function plainNumber(value: string | number): string {
-  const n = typeof value === "number" ? value : Number(value);
-  return Number.isFinite(n) && String(value).trim() !== "" ? String(n) : String(value);
-}
+/** The API formats limits as decimals ("4.00"); show them the way Vietnamese people write them ("4", "4,5"). */
+export const plainNumber = formatNumberVi;
 
 /** "Đo được 8 °C, giới hạn 4 °C" style line from measured/limit/unit; undefined when nothing to show. */
 export function measuredLimitVi(f: PokaYokeFinding): string | undefined {
@@ -79,6 +77,11 @@ function contextLinesVi(f: PokaYokeFinding): string[] {
   if (f.days_left !== undefined) lines.push(`Còn ${f.days_left} ngày hiệu lực`);
   if (f.expired_on) lines.push(`Hết hạn từ ${f.expired_on}`);
   if (f.remaining_minutes !== undefined) lines.push(`Còn khoảng ${f.remaining_minutes} phút nữa mới được hủy`);
+  if (f.code === "P3_PORTIONS_EXCEEDED" && f.remaining !== undefined) {
+    lines.push(
+      `Mẻ làm ra ${f.produced} suất, đã lên xe ${f.on_trucks} suất, còn ${f.remaining} suất; muốn thêm ${f.requested} suất`,
+    );
+  }
   if (f.code === "P2_LOT_QTY_EXCEEDED" && f.remaining_kg !== undefined) {
     const kg = (v: string | undefined) => plainNumber(v ?? "0");
     lines.push(

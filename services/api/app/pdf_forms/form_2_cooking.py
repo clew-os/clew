@@ -36,7 +36,7 @@ def form_2_pdf(session: Session, batch_id: uuid.UUID) -> bytes:
             ["Mã mẻ", batch.batch_code, "Món", dish.name],
             ["Ngày phục vụ", batch.service_date.strftime("%d/%m/%Y"), "Bữa", meal_slot_vi(batch.meal_slot)],
             ["Bắt đầu nấu", _local(batch.started_at), "Kết thúc", _local(batch.finished_at)],
-            ["Nhiệt độ tâm (°C)", number_vi(batch.core_temp_c, 1), "Người phụ trách", batch.owner],
+            ["Nhiệt độ tâm (°C)", number_vi(batch.core_temp_c), "Người phụ trách", batch.owner],
             [planned_label, batch.portions_planned, actual_label, number_vi(batch.portions_produced)],
         ],
         [32, 58, 32, 58],

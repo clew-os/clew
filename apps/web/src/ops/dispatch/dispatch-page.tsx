@@ -50,7 +50,7 @@ export function DispatchPage() {
                         <p className="p-4 text-lg text-slate-600">Chưa có chuyến giao nào cho {mealSlotLabel(slot).toLowerCase()}.</p>
                       )}
                       {shipmentList.map((s) => (
-                        <ShipmentCard key={s.id} shipment={s} batches={batchList} dishes={dishList} />
+                        <ShipmentCard key={s.id} shipment={s} allShipments={shipmentList} batches={batchList} dishes={dishList} />
                       ))}
                     </>
                   )}

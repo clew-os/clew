@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: The Clew Authors
 // SPDX-License-Identifier: Apache-2.0
-import type { Sample } from "@clew/api-client";
+import { type Sample, formatNumberVi } from "@clew/api-client";
 import { useState } from "react";
 import { useDiscardSample } from "../../api/mutations";
 import { useSealImageUrl } from "../../api/use-seal-image-url";
@@ -40,7 +40,7 @@ export function SampleCard(props: { sample: Sample; batchLabel: string; offsetMs
           <p className="font-mono text-xl font-bold">{sample.seal_code}</p>
           <p className="text-lg">{props.batchLabel}</p>
           <p className="text-lg">
-            {sample.qty_g !== null ? `${sample.qty_g} g` : `${sample.qty_ml ?? "?"} ml`} - lưu lúc {clock.dateTime(sample.stored_at)}
+            {sample.qty_g !== null ? `${formatNumberVi(sample.qty_g)} g` : `${sample.qty_ml === null ? "?" : formatNumberVi(sample.qty_ml)} ml`} - lưu lúc {clock.dateTime(sample.stored_at)}
           </p>
           {stored ? (
             <div>
