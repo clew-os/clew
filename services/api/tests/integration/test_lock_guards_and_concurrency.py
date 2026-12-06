@@ -56,14 +56,14 @@ def fresh_lot(master) -> str:
     return rec["lots"][0]["id"]
 
 
-def cooked_batch(master, lot_id: str, day=None) -> dict:
+def cooked_batch(master, lot_id: str, day=None, dish: str = "GA-RANG") -> dict:
     batch = ok(
         call(
             "POST",
             "/batches",
             "chef-hung",
             json={
-                "dish_id": master["d"]["GA-RANG"]["id"],
+                "dish_id": master["d"][dish]["id"],
                 "service_date": str(day or service_date()),
                 "meal_slot": "dinner",
                 "portions_planned": 40,
@@ -185,7 +185,8 @@ def test_lock_and_dispatch_race_never_lets_food_out_unnoticed(master):
 
 def test_cooked_food_is_not_carried_over_to_another_service_day(master):
     yesterday = cooked_batch(master, fresh_lot(master), day=service_date() - timedelta(days=1))
-    today = cooked_batch(master, fresh_lot(master))  # finished; a new cooking batch reuses it below
+    # Only an intermediate (broth, in kg) can be an input batch; a serving dish is refused (P2_INPUT_NOT_INTERMEDIATE).
+    today = cooked_batch(master, fresh_lot(master), dish="NUOC-DUNG")
     batch = ok(
         call(
             "POST",
@@ -206,3 +207,27 @@ def test_cooked_food_is_not_carried_over_to_another_service_day(master):
     assert late.status_code == 409 and "same service day" in late.json()["error"]["message"]
     same_day = {"input_batch_id": today["id"], "qty_kg": "1"}
     assert call("POST", f"/batches/{batch['id']}/inputs", "chef-hung", json=same_day).status_code == 201
+
+
+def test_input_cannot_be_removed_while_its_lot_is_locked(master):
+    lot = fresh_lot(master)
+    batch = ok(
+        call(
+            "POST",
+            "/batches",
+            "chef-hung",
+            json={
+                "dish_id": master["d"]["GA-RANG"]["id"],
+                "service_date": str(service_date()),
+                "meal_slot": "dinner",
+                "portions_planned": 10,
+            },
+        ),
+        201,
+    )
+    line = ok(call("POST", f"/batches/{batch['id']}/inputs", "chef-hung", json={"lot_id": lot, "qty_kg": "1"}), 201)
+    incident_id, _ = lock_lot(lot, "Remove-input probe")
+    res = call("DELETE", f"/batches/{batch['id']}/inputs/{line['id']}", "chef-hung")
+    assert res.status_code == 422 and res.json()["error"]["code"] == "P2_INPUT_LOCKED"
+    close(incident_id)
+    assert call("DELETE", f"/batches/{batch['id']}/inputs/{line['id']}", "chef-hung").status_code == 204

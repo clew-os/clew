@@ -22,6 +22,7 @@ from app.rules.cooking_rules import (
     FinishSnapshot,
     LotUseSnapshot,
     check_finish,
+    check_input_is_intermediate,
     check_intermediate_use,
     check_lot_use,
 )
@@ -103,10 +104,20 @@ def add_input(session: Session, principal: Principal, batch_id: uuid.UUID, req: 
         # Cooked food is not carried over to another service day (and lineage chains stay short).
         if source.service_date != batch.service_date:
             raise _conflict("Input batch must be cooked for the same service day")
+        # A serving dish is counted in portions and goes on trucks, not into other dishes.
+        is_intermediate = session.get(Dish, source.dish_id).portion_size_g == 0
+        enforce(
+            session,
+            check_input_is_intermediate(source.batch_code, is_intermediate),
+            principal,
+            "batch",
+            batch.id,
+            {"input": f"batch:{source.id}"},
+        )
     lock_guard.assert_input_allowed(session, principal, batch, req.lot_id, req.input_batch_id)
     if req.lot_id is not None:
         _assert_lot_has_enough(session, principal, batch, lot, req.qty_kg)
-    elif session.get(Dish, source.dish_id).portion_size_g == 0:
+    else:
         _assert_intermediate_has_enough(session, principal, batch, source, req.qty_kg)
 
     row = BatchInput(
@@ -129,6 +140,56 @@ def add_input(session: Session, principal: Principal, batch_id: uuid.UUID, req: 
     )
     session.commit()
     return row
+
+
+def remove_input(session: Session, principal: Principal, batch_id: uuid.UUID, input_id: uuid.UUID) -> None:
+    """Take a wrong input line off a batch that is still cooking. Refused while the batch or anything
+    upstream of it (the lot, the source batch) is locked: the line is evidence then. The kilograms
+    become available again because the lot / intermediate rules sum the remaining inputs."""
+    batch = get_or_404(session, CookingBatch, batch_id, "batch", for_update=True)
+    if batch.status != BatchStatus.COOKING:
+        raise _conflict("Batch is not cooking")
+    row = session.scalar(select(BatchInput).where(BatchInput.id == input_id, BatchInput.batch_id == batch.id))
+    if row is None:
+        raise AppError(404, ReasonCode.NOT_FOUND, "This input is not part of this batch")
+    lock_guard.assert_batch_not_locked(session, principal, batch)
+    source_code = (
+        session.get(IngredientLot, row.lot_id).lot_code
+        if row.lot_id is not None
+        else session.get(CookingBatch, row.input_batch_id).batch_code
+    )
+    qty_kg = row.qty_kg
+    session.delete(row)
+    append_audit(
+        session,
+        actor=principal.username,
+        action="batch.input_removed",
+        entity_type="batch",
+        entity_id=batch.id,
+        payload={"batch": batch.batch_code, "source": source_code, "qty_kg": str(qty_kg)},
+    )
+    session.commit()
+
+
+def cancel_batch(session: Session, principal: Principal, batch_id: uuid.UUID) -> CookingBatch:
+    """A batch started by mistake: only while cooking and with no inputs left (take them off first,
+    so nothing that was really used disappears from the record)."""
+    batch = get_or_404(session, CookingBatch, batch_id, "batch", for_update=True)
+    if batch.status != BatchStatus.COOKING:
+        raise _conflict("Batch is not cooking")
+    if session.scalar(select(BatchInput.id).where(BatchInput.batch_id == batch.id).limit(1)) is not None:
+        raise AppError(422, ReasonCode.VALIDATION_ERROR, "Gỡ hết nguyên liệu trước khi hủy mẻ.")
+    batch.status = BatchStatus.DISCARDED
+    append_audit(
+        session,
+        actor=principal.username,
+        action="batch.cancelled",
+        entity_type="batch",
+        entity_id=batch.id,
+        payload={"code": batch.batch_code},
+    )
+    session.commit()
+    return batch
 
 
 def finish_batch(session: Session, principal: Principal, batch_id: uuid.UUID, req: BatchFinishIn) -> CookingBatch:

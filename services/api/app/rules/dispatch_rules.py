@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """P3: a truck leaves only when every batch on it has Mẫu 1 (accepted receiving
 with documents for every lot), Mẫu 2 (finished batch), Mẫu 3 (portion check
-for this shipment), is on the customer's menu, has not been held too long and,
+for this shipment, ticked as passed), is on the customer's menu, has not been held too long and,
 for meals of `sample_required_min_portions` or more, has a retained sample."""
 
 from dataclasses import dataclass
@@ -18,10 +18,11 @@ class DispatchItem:
     batch_code: str
     form1_complete: bool  # every input lot came from an accepted receiving with documents
     finished_at: datetime | None  # Mẫu 2 done when the batch is finished
-    form3_done: bool  # portion check recorded for this batch on this shipment
+    form3_done: bool  # the latest portion check of this batch on this shipment passed
     in_menu: bool
     batch_portions: int
     has_sample: bool
+    form3_failed: bool = False  # the latest portion check was recorded but not passed
 
 
 @dataclass(frozen=True)
@@ -56,7 +57,9 @@ def check_dispatch(ship: DispatchSnapshot, th: Thresholds, now: datetime) -> Rul
                 limit=str(hold_max),
                 **th.basis("dispatch_hold_max_min"),
             )
-        if not item.form3_done:
+        if item.form3_failed:
+            r.block("P3", RC.P3_FORM3_FAILED, batch=item.batch_code)
+        elif not item.form3_done:
             r.block("P3", RC.P3_MISSING_FORM_3, batch=item.batch_code)
         if not item.in_menu:
             r.block("P3", RC.P3_DISH_NOT_IN_MENU, batch=item.batch_code)
@@ -68,4 +71,21 @@ def check_dispatch(ship: DispatchSnapshot, th: Thresholds, now: datetime) -> Rul
                 portions=item.batch_portions,
                 **th.basis("sample_required_min_portions"),
             )
+    return r
+
+
+def check_portions_available(batch_code: str, requested: int, produced: int, on_trucks: int) -> RuleResult:
+    """A batch cannot put more portions on trucks than it made. `on_trucks` counts every shipment
+    item of the batch, whatever the truck's status: held, disposed or dispatched food has left the batch."""
+    r = RuleResult()
+    if on_trucks + requested > produced:
+        r.block(
+            "P3",
+            RC.P3_PORTIONS_EXCEEDED,
+            batch=batch_code,
+            requested=requested,
+            produced=produced,
+            on_trucks=on_trucks,
+            remaining=max(produced - on_trucks, 0),
+        )
     return r

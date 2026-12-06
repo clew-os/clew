@@ -29,6 +29,17 @@ def _form1_complete(session: Session, batch_id) -> bool:
     return all(decision == ReceivingDecision.ACCEPTED and docs for decision, docs in rows)
 
 
+def latest_form3_results(session: Session, shipment_ids: list) -> dict[tuple, bool]:
+    """(shipment, batch) -> did the LATEST Mẫu 3 of that pair pass (menu matches and sensory ok).
+    A later record replaces an earlier one, so a failed check can be redone."""
+    rows = session.execute(
+        select(PortionCheck.shipment_id, PortionCheck.batch_id, PortionCheck.menu_match, PortionCheck.sensory_ok)
+        .where(PortionCheck.shipment_id.in_(shipment_ids))
+        .order_by(PortionCheck.checked_at, PortionCheck.created_at)
+    ).all()
+    return {(s, b): bool(menu and sensory) for s, b, menu, sensory in rows}
+
+
 def _menu_dish_ids(session: Session, shipment: Shipment) -> set:
     org_id = session.scalar(select(DeliveryPoint.customer_org_id).where(DeliveryPoint.id == shipment.delivery_point_id))
     return set(
@@ -52,7 +63,7 @@ def build_dispatch_snapshot(session: Session, shipment: Shipment) -> DispatchSna
         .where(ShipmentItem.shipment_id == shipment.id)
         .order_by(CookingBatch.batch_code)
     ).all()
-    checked = set(session.scalars(select(PortionCheck.batch_id).where(PortionCheck.shipment_id == shipment.id)))
+    form3 = latest_form3_results(session, [shipment.id])
     sampled = set(
         session.scalars(
             select(RetainedSample.batch_id).where(
@@ -65,7 +76,8 @@ def build_dispatch_snapshot(session: Session, shipment: Shipment) -> DispatchSna
             batch_code=batch.batch_code,
             form1_complete=_form1_complete(session, batch.id),
             finished_at=batch.finished_at if batch.status == BatchStatus.FINISHED else None,
-            form3_done=batch.id in checked,
+            form3_done=form3.get((shipment.id, batch.id)) is True,
+            form3_failed=form3.get((shipment.id, batch.id)) is False,
             in_menu=batch.dish_id in menu,
             batch_portions=batch.portions_produced or batch.portions_planned,
             has_sample=batch.id in sampled,

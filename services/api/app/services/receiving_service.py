@@ -8,7 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.audit_hash_chain import append_audit
-from app.core.business_time import service_date, utcnow
+from app.core.business_time import local_stamp, service_date, utcnow
 from app.core.database import get_or_404
 from app.core.errors import AppError
 from app.core.principal import Principal
@@ -60,6 +60,7 @@ def create_receiving(session: Session, principal: Principal, req: ReceivingIn) -
             LineSnapshot(ingredients[x.ingredient_id].name, ingredients[x.ingredient_id].storage, x.temp_c)
             for x in req.lines
         ],
+        sensory_ok=req.sensory_ok,
     )
     result = check_receiving(
         snapshot, supplier_snapshot(session, supplier), load_thresholds(session), service_date(now)
@@ -67,7 +68,7 @@ def create_receiving(session: Session, principal: Principal, req: ReceivingIn) -
     enforce(session, result, principal, "receiving", None, {"supplier": supplier.code})
 
     kitchen = session.scalar(select(Kitchen).order_by(Kitchen.code).limit(1))
-    stamp = now.strftime("%Y%m%d%H%M%S")
+    stamp = local_stamp(now)  # codes read in kitchen time, not UTC
     receiving = Receiving(
         kitchen_id=kitchen.id,
         supplier_id=supplier.id,

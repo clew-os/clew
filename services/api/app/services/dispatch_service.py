@@ -18,7 +18,7 @@ from app.models.cooking import CookingBatch, Dish, PortionCheck
 from app.models.enums import BatchStatus, ShipmentStatus
 from app.models.kitchen_and_customers import DeliveryPoint, Kitchen
 from app.models.shipment import Shipment, ShipmentItem
-from app.rules.dispatch_rules import check_dispatch
+from app.rules.dispatch_rules import check_dispatch, check_portions_available
 from app.rules.rule_result import RuleResult
 from app.rules.thresholds import load_thresholds
 from app.schemas.kitchen_operations import PortionCheckIn
@@ -79,6 +79,18 @@ def add_item(session: Session, principal: Principal, shipment_id: uuid.UUID, req
     lock_guard.assert_dispatchable(session, principal, shipment, extra_batch=batch.id)
     if shipment.status not in OPEN_STATUSES:
         raise _conflict(f"Shipment is {shipment.status}")
+    # Under the advisory lock taken by assert_dispatchable, so two trucks cannot both take the last portions.
+    on_trucks = session.scalar(
+        select(func.coalesce(func.sum(ShipmentItem.portions), 0)).where(ShipmentItem.batch_id == batch.id)
+    )
+    produced = batch.portions_produced or batch.portions_planned
+    enforce(
+        session,
+        check_portions_available(batch.batch_code, req.portions, produced, int(on_trucks)),
+        principal,
+        "shipment",
+        shipment.id,
+    )
     item = ShipmentItem(shipment_id=shipment.id, batch_id=batch.id, portions=req.portions)
     session.add(item)
     session.flush()

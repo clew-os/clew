@@ -79,3 +79,11 @@ def check_intermediate_use(batch_code: str, produced_kg: Decimal, used_kg: Decim
             remaining_kg=str(remaining),
         )
     return r
+
+
+def check_input_is_intermediate(batch_code: str, is_intermediate: bool) -> RuleResult:
+    """Only an intermediate (kg, e.g. a broth) can be an input; a serving dish (portions) cannot."""
+    r = RuleResult()
+    if not is_intermediate:
+        r.block("P2", RC.P2_INPUT_NOT_INTERMEDIATE, batch=batch_code)
+    return r

@@ -72,6 +72,20 @@ def list_batch_inputs(batch_id: uuid.UUID, session: DbSession):
     return cooking_service.list_inputs(session, batch_id)
 
 
+@router.delete("/batches/{batch_id}/inputs/{input_id}", status_code=204, dependencies=CHEF)
+def remove_batch_input(
+    batch_id: uuid.UUID, input_id: uuid.UUID, session: DbSession, principal: CurrentPrincipal
+) -> None:
+    """Chef only; only while the batch is cooking and nothing upstream of it is locked."""
+    cooking_service.remove_input(session, principal, batch_id, input_id)
+
+
+@router.post("/batches/{batch_id}/cancel", response_model=BatchOut, dependencies=CHEF)
+def cancel_batch(batch_id: uuid.UUID, session: DbSession, principal: CurrentPrincipal):
+    """Chef only; a batch started by mistake, still cooking, with no inputs."""
+    return cooking_service.cancel_batch(session, principal, batch_id)
+
+
 @router.post("/batches/{batch_id}/finish", response_model=BatchOut, dependencies=CHEF)
 def finish_batch(batch_id: uuid.UUID, req: BatchFinishIn, session: DbSession, principal: CurrentPrincipal):
     return cooking_service.finish_batch(session, principal, batch_id, req)

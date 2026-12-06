@@ -3,7 +3,7 @@
 import uuid
 from datetime import UTC, date, datetime, time
 
-from app.core.business_time import local_datetime, service_date
+from app.core.business_time import local_datetime, local_stamp, service_date
 from app.core.canonical_json import canonical_json, normalise
 
 
@@ -30,3 +30,8 @@ def test_service_date_uses_business_time_zone_around_midnight():
 
 def test_local_datetime_returns_utc():
     assert local_datetime(date(2026, 10, 9), time(11, 0)) == datetime(2026, 10, 9, 4, 0, tzinfo=UTC)
+
+
+def test_local_stamp_reads_in_business_time_not_utc():
+    # 05:30 on 7 Dec in Vietnam is still 6 Dec in UTC: the code must carry the local day.
+    assert local_stamp(datetime(2026, 12, 6, 22, 30, 15, tzinfo=UTC)) == "20261207053015"

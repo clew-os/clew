@@ -903,6 +903,107 @@
         }
       }
     },
+    "/api/v1/batches/{batch_id}/inputs/{input_id}": {
+      "delete": {
+        "tags": [
+          "kitchen"
+        ],
+        "summary": "Remove Batch Input",
+        "description": "Chef only; only while the batch is cooking and nothing upstream of it is locked.",
+        "operationId": "remove_batch_input_api_v1_batches__batch_id__inputs__input_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "batch_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Batch Id"
+            }
+          },
+          {
+            "name": "input_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Input Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/batches/{batch_id}/cancel": {
+      "post": {
+        "tags": [
+          "kitchen"
+        ],
+        "summary": "Cancel Batch",
+        "description": "Chef only; a batch started by mistake, still cooking, with no inputs.",
+        "operationId": "cancel_batch_api_v1_batches__batch_id__cancel_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "batch_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Batch Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatchOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/batches/{batch_id}/finish": {
       "post": {
         "tags": [
@@ -3203,7 +3304,7 @@
           "portions_produced": {
             "type": "integer",
             "maximum": 100000.0,
-            "minimum": 0.0,
+            "exclusiveMinimum": 0.0,
             "title": "Portions Produced"
           }
         },

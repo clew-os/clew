@@ -8,6 +8,7 @@ from app.rules.cooking_rules import (
     FinishSnapshot,
     LotUseSnapshot,
     check_finish,
+    check_input_is_intermediate,
     check_intermediate_use,
     check_lot_use,
 )
@@ -131,3 +132,16 @@ def test_intermediate_use_counts_kilograms_left_of_the_batch():
         "used_kg": "195",
         "remaining_kg": "59",
     }
+
+
+def test_failed_sensory_check_blocks_receiving():
+    snapshot = ReceivingSnapshot(1, [CHILLED_OK], sensory_ok=False)
+    assert check_receiving(snapshot, supplier(), TH, TODAY).codes() == [RC.P1_SENSORY_FAILED]
+    assert check_receiving(ReceivingSnapshot(1, [CHILLED_OK], sensory_ok=True), supplier(), TH, TODAY).ok
+
+
+def test_only_an_intermediate_can_be_an_input_batch():
+    assert check_input_is_intermediate("B-NUOC-DUNG", True).ok
+    refused = check_input_is_intermediate("B-COM", False)
+    assert refused.codes() == [RC.P2_INPUT_NOT_INTERMEDIATE]
+    assert refused.violations[0].details == {"batch": "B-COM"}

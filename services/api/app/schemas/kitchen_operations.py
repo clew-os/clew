@@ -78,7 +78,7 @@ class BatchInputIn(BaseModel):
 
 class BatchFinishIn(BaseModel):
     core_temp_c: Decimal = Field(ge=-60, le=300)
-    portions_produced: int = Field(ge=0, le=100000)
+    portions_produced: int = Field(gt=0, le=100000)
 
 
 class BatchInputOut(BaseModel):

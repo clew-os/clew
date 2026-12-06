@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: The Clew Authors
 # SPDX-License-Identifier: Apache-2.0
 """P1: goods receipt. Block missing documents, blocked/locked supplier, expired
-food-safety certificate (#4), out-of-range temperature. Warn when the
+food-safety certificate (#4), out-of-range temperature, failed sensory check. Warn when the
 certificate expires within `cert_warn_days`."""
 
 from dataclasses import dataclass
@@ -24,6 +24,7 @@ class LineSnapshot:
 class ReceivingSnapshot:
     document_count: int
     lines: list[LineSnapshot]
+    sensory_ok: bool = True  # Mẫu 1 sensory check (colour, smell, packaging)
 
 
 @dataclass(frozen=True)
@@ -42,6 +43,8 @@ def check_receiving(inp: ReceivingSnapshot, sup: SupplierSnapshot, th: Threshold
     r = RuleResult()
     if inp.document_count == 0:
         r.block("P1", RC.P1_MISSING_DOCUMENTS)
+    if not inp.sensory_ok:  # goods failing the sensory check are refused, not stocked
+        r.block("P1", RC.P1_SENSORY_FAILED)
     if sup.status == "blocked" or sup.locked:
         r.block("P1", RC.P1_SUPPLIER_BLOCKED, supplier=sup.code, locked=sup.locked)
 

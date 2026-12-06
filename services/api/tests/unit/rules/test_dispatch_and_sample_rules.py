@@ -6,7 +6,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 
 from app.core.reason_codes import ReasonCode as RC
-from app.rules.dispatch_rules import DispatchItem, DispatchSnapshot, check_dispatch
+from app.rules.dispatch_rules import DispatchItem, DispatchSnapshot, check_dispatch, check_portions_available
 from app.rules.sample_rules import check_sample_discard, check_sample_quantity, eligible_discard_at
 from app.rules.thresholds import DEFAULTS, Thresholds
 
@@ -75,3 +75,30 @@ def test_retention_counts_from_the_later_of_storage_and_meal_end():
 
 def test_disposed_shipment_never_dispatches():
     assert check_dispatch(ship(GOOD, status="disposed"), TH, NOW).codes() == [RC.P3_SHIPMENT_DISPOSED]
+
+
+def test_failed_form3_is_its_own_blocker_not_a_missing_one():
+    failed = replace(GOOD, form3_done=False, form3_failed=True)
+    assert check_dispatch(ship(failed), TH, NOW).codes() == [RC.P3_FORM3_FAILED]
+
+
+def test_portions_up_to_what_is_left_pass():
+    assert check_portions_available("B1", 100, 300, 200).ok
+    assert check_portions_available("B1", 300, 300, 0).ok
+
+
+def test_portions_beyond_what_is_left_block_with_the_numbers():
+    result = check_portions_available("B1", 101, 300, 200)
+    assert result.codes() == [RC.P3_PORTIONS_EXCEEDED]
+    assert result.violations[0].details == {
+        "batch": "B1",
+        "requested": 101,
+        "produced": 300,
+        "on_trucks": 200,
+        "remaining": 100,
+    }
+
+
+def test_portions_already_overdrawn_report_nothing_left():
+    details = check_portions_available("B1", 1, 300, 350).violations[0].details
+    assert details["remaining"] == 0

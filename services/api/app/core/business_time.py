@@ -21,6 +21,11 @@ def service_date(at: datetime | None = None) -> date:
     return (at or utcnow()).astimezone(business_tz()).date()
 
 
+def local_stamp(at: datetime) -> str:
+    """YYYYMMDDHHMMSS in business time, for receipt/lot codes (a 05:30 delivery is still that day)."""
+    return at.astimezone(business_tz()).strftime("%Y%m%d%H%M%S")
+
+
 def local_datetime(day: date, at: time) -> datetime:
     """A local wall-clock time on a business day, returned in UTC."""
     return datetime.combine(day, at, tzinfo=business_tz()).astimezone(UTC)

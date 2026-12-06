@@ -14,6 +14,7 @@ from app.core.database import get_or_404
 from app.models.cooking import CookingBatch, Dish, PortionCheck, RetainedSample
 from app.models.shipment import Shipment
 from app.pdf_forms.pdf_base_layout import render, styles, table
+from app.pdf_forms.vi_format import meal_slot_vi, number_vi
 from app.services.cooking_service import list_inputs
 
 
@@ -25,20 +26,28 @@ def form_2_pdf(session: Session, batch_id: uuid.UUID) -> bytes:
     batch = get_or_404(session, CookingBatch, batch_id, "batch")
     dish = session.get(Dish, batch.dish_id)
     st = styles()
+    # An intermediate (e.g. a broth, no serving size) is made and used in kilograms, not portions.
+    by_kg = dish.portion_size_g == 0
+    planned_label, actual_label = (
+        ("Khối lượng dự kiến (kg)", "Khối lượng thực tế (kg)") if by_kg else ("Suất dự kiến", "Suất thực tế")
+    )
     general = table(
         [
             ["Mã mẻ", batch.batch_code, "Món", dish.name],
-            ["Ngày phục vụ", batch.service_date.strftime("%d/%m/%Y"), "Bữa", batch.meal_slot],
+            ["Ngày phục vụ", batch.service_date.strftime("%d/%m/%Y"), "Bữa", meal_slot_vi(batch.meal_slot)],
             ["Bắt đầu nấu", _local(batch.started_at), "Kết thúc", _local(batch.finished_at)],
-            ["Nhiệt độ tâm (°C)", batch.core_temp_c or "—", "Người phụ trách", batch.owner],
-            ["Suất dự kiến", batch.portions_planned, "Suất thực tế", batch.portions_produced or "—"],
+            ["Nhiệt độ tâm (°C)", number_vi(batch.core_temp_c, 1), "Người phụ trách", batch.owner],
+            [planned_label, batch.portions_planned, actual_label, number_vi(batch.portions_produced)],
         ],
         [32, 58, 32, 58],
         header=False,
     )
     inputs = table(
         [["Nguyên liệu / bán thành phẩm", "Khối lượng (kg)", "Người ghi", "Thời điểm"]]
-        + [[i["label"], i["qty_kg"], i["added_by"], _local(i["added_at"])] for i in list_inputs(session, batch.id)],
+        + [
+            [i["label"], number_vi(i["qty_kg"]), i["added_by"], _local(i["added_at"])]
+            for i in list_inputs(session, batch.id)
+        ],
         [80, 30, 35, 35],
     )
     samples = session.scalars(select(RetainedSample).where(RetainedSample.batch_id == batch.id)).all()

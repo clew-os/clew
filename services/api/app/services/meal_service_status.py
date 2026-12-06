@@ -9,10 +9,11 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.business_time import local_datetime
-from app.models.cooking import CookingBatch, Menu, MenuItem, PortionCheck, RetainedSample
+from app.models.cooking import CookingBatch, Menu, MenuItem, RetainedSample
 from app.models.enums import BatchStatus, SampleStatus
 from app.models.shipment import Shipment, ShipmentItem
 from app.models.supplier_and_lots import Receiving
+from app.services.dispatch_snapshot import latest_form3_results
 
 
 def meal_status(session: Session, day: date, slot: str) -> list[dict]:
@@ -43,13 +44,8 @@ def meal_status(session: Session, day: date, slot: str) -> list[dict]:
             ShipmentItem.shipment_id.in_([s.id for s in shipments])
         )
     ).all()
-    checked = set(
-        session.execute(
-            select(PortionCheck.shipment_id, PortionCheck.batch_id).where(
-                PortionCheck.shipment_id.in_([s.id for s in shipments])
-            )
-        ).all()
-    )
+    form3 = latest_form3_results(session, [s.id for s in shipments])
+    checked = {key for key, passed in form3.items() if passed}  # a failed Mẫu 3 does not count
     gone = [s for s in shipments if s.status in ("dispatched", "delivered")]
     return [
         {"key": "menu", "done": bool(dishes), "detail": {"dishes": len(dishes)}},

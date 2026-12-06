@@ -191,10 +191,14 @@ def test_full_slice_receive_cook_sample_check_dispatch(master, document_id):
         ),
         201,
     )
+    # All 200 portions are already on the first truck, so the same batch cannot go on a second one.
+    blocked(call("POST", f"/shipments/{spare['id']}/items", "chef-hung", json=put_on), "P3", "P3_PORTIONS_EXCEEDED")
+    ok(call("DELETE", f"/shipments/{shipment['id']}/items/{batch['id']}", "chef-hung"))
     ok(call("POST", f"/shipments/{spare['id']}/items", "chef-hung", json=put_on), 201)
     assert call("DELETE", f"/shipments/{spare['id']}", "driver-tuan").status_code == 409
     ok(call("DELETE", f"/shipments/{spare['id']}/items/{batch['id']}", "chef-hung"))
     assert call("DELETE", f"/shipments/{spare['id']}", "driver-tuan").status_code == 204
+    ok(call("POST", f"/shipments/{shipment['id']}/items", "chef-hung", json=put_on), 201)
     listed = ok(call("GET", f"/shipments?day={today}&meal_slot=dinner", "driver-tuan"))
     assert spare["id"] not in {s["id"] for s in listed}
     blocked(
