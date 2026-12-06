@@ -50,16 +50,24 @@ Fixes and additions after the v1.0.3 submission, found by walking the whole demo
   - "AI điền sẵn": paste a school's message (Zalo, phone notes) to pre-fill the complaint form;
     every value is checked against real delivery points, dates and meals, the original text is kept
     as the description (`POST /complaints/parse-text`, `AI_UNAVAILABLE` without the model);
-  - "Lời nhắn gửi khách hàng": QA drafts, edits and approves a short message shown on the
-    customers' recall/hold notices as "Lời nhắn từ bếp" (migration 0008). Every notified customer
-    sees the same text, so customer and delivery point names are refused; QA approves the exact text
-    on screen (`409` if it was re-drafted meanwhile), the audit chain keeps each approved text, and
-    locking more suspects takes the message off the portal until it is approved again. The model's
-    text may hold no digit besides the incident code and the meal dates;
-  - "Tóm tắt ca": the day's figures as a table plus a short paragraph for the director. Each number
-    in the paragraph must appear in the table with the same noun ("3 phiếu nhận", not "3 sự cố"),
-    and numbers in words are refused. This catches a wrong number, not a wrong meaning, so the
-    table stays next to the paragraph.
+  - "Lời nhắn gửi từng khách hàng": one message per notified delivery point, written from that
+    customer's own notice: which meals, dishes and portions, delivered (the kitchen will recall them)
+    or held at the kitchen (not delivered), and what to do in each case, worded for pupils or workers.
+    QA drafts (one point or all, two at a time), then reads, edits and approves each message (no bulk
+    approval); the customer sees the approved text under its own notice as "Lời nhắn từ bếp"
+    (migrations 0008, 0009). The model's text is used only if each meal has its own part, opened by
+    "<meal> ngày <date>", with every "<n> suất <dish>" of that meal and the right action (recalled or
+    held, not both), and no other count, code or number in words; names of the customer and dishes
+    do not count as number words. Text naming another customer (whole words, in any case; a longer
+    name that contains this customer's own still counts) is refused. QA approves the exact text on
+    screen (`409` if it was re-drafted meanwhile), and the audit chain keeps each approved text. Each
+    text is tied to the notice content it was written for: when a further lock changes a notice, the
+    old text leaves the portal by itself; an edit begun before the change is refused (`409`), one
+    begun after it is current at once;
+  - "Tóm tắt ca": the day's figures from the database for the director, plus "Việc còn mở" (open
+    items right now): open incidents and where each is stuck, notices not yet acknowledged, held
+    trucks not yet disposed, open cold-chain alerts, complaints not yet in an incident
+    (`GET /reports/open-items`). No model here: a paragraph could only restate the table.
   In the API, at most two of these model calls run at once (a busy model counts as absent), and no
   request holds a database connection while it waits for the model. The report draft keeps its own
   call in the worker, outside that limit.

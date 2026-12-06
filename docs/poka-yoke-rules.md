@@ -160,8 +160,8 @@ and 12 for the factory in the demo) or from `COMPLAINT_SLA_OVERRIDE_MINUTES`.
 | Open incident (from a cluster card or from one complaint), attach open complaints to it, confirm suspects (lock), request close | `qa` |
 | Suspect candidates of an incident | `qa`, `approver` |
 | Incident report: draft, edit, approve | `qa` |
-| Message to customers on notices: draft, edit, approve | `qa` |
-| Shift summary ("Tóm tắt ca") | `director`, `qa`, `approver` |
+| Message to each notified customer (one per notice): draft, edit, approve | `qa` |
+| Shift summary ("Tóm tắt ca": day figures, open items) | `director`, `qa`, `approver` |
 | Approve or reject close request | `approver` |
 | Cold-chain alert: acknowledge | `qa` |
 | Recall drill | `qa`, `director` |

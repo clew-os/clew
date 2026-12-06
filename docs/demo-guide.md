@@ -41,9 +41,11 @@ phone for `/portal`. For a short escalation timer start the stack with
 5. Right after the lock, "Soạn bản nháp" — the report draft. The model writes the summary
    and suggested follow-ups (marked AI); the facts sections come from the database. Without the
    model it is the template. QA reads, edits, approves.
-   Below it, "Lời nhắn gửi khách hàng": the model drafts a short message to the
-   customers from the same facts; QA edits and approves it, and the phone shows
-   it under the notice as "Lời nhắn từ bếp". Customers see only the approved text.
+   Below it, "Lời nhắn gửi từng khách hàng": "Soạn cho tất cả" drafts one message per
+   notified school or factory from its own notice (its meals, dishes and portions, delivered
+   and being recalled or held at the kitchen, and what to do), about 30 s for four points.
+   QA reads each one, edits, "Duyệt và gửi" per point; each phone shows only its own message under
+   its notice as "Lời nhắn từ bếp".
 6. A dispatch attempt for a held truck is blocked. Held food is never released: `qa-lan` records its disposal with "Ghi nhận hủy" (reason required); the truck shows "Đã hủy" and has no actions.
 7. Close, only once the report is approved: `qa-lan` requests, `approver-ha`
    approves (the same person cannot) or rejects with a note that QA sees.
@@ -61,9 +63,9 @@ phone for `/portal`. For a short escalation timer start the stack with
   verify it; change one audit row in the database → verification names the seq.
 - Local AI, never a decision: as `cskh-thu` paste a call note or a Zalo message
   into "AI điền sẵn" on the complaint form → the fields fill in for a person to
-  check and send. As `director-nam`, "Tóm tắt ca" shows the day's counts from the
-  database and a short paragraph whose numbers code checks against them (each with
-  its noun); the director still reads the table, since a check on numbers is not a check on meaning.
+  check and send. As `director-nam`, "Tóm tắt ca" shows the day's counts and "Việc còn
+  mở": what is still open right now and where each incident is stuck. No model there on
+  purpose: a paragraph could only restate the table.
 - Headless core admin: as `sysadmin-khoa` open `/admin` → every core service
   with its health, the running recall process and its open tasks, outbox and
   gateway routes; the same login opens the Keycloak admin console on `:9081`
