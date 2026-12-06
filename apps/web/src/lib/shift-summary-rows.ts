@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: The Clew Authors
 // SPDX-License-Identifier: Apache-2.0
-import type { ShiftSummary } from "@clew/api-client";
+import type { OpenItems, ShiftSummary } from "@clew/api-client";
+import { mealSlotLabel } from "./labels-vi";
 
 export interface SummaryRow {
   area: string;
@@ -35,9 +36,53 @@ export function blockRows(s: ShiftSummary): { label: string; count: number }[] {
   return s.blocks.map((b) => ({ label: b.label, count: b.count }));
 }
 
-/** Badge text under an AI paragraph: AI wording never replaces the table. */
-export function draftBadge(aiUsed: boolean): { tone: "yellow" | "slate"; text: string } {
-  return aiUsed
-    ? { tone: "yellow", text: "AI viết - số liệu xem ở bảng" }
-    : { tone: "slate", text: "Soạn bằng mã từ số liệu (không dùng AI)" };
+export interface OpenItemRow {
+  key: string;
+  text: string;
+  /** Set when the row opens a screen (incidents only). */
+  href?: string;
+  /** Past its SLA: shown in red. */
+  late?: boolean;
+}
+
+export interface OpenItemSection {
+  title: string;
+  total: number;
+  rows: OpenItemRow[];
+  /** Said when the server cut the list at its cap. */
+  more?: string;
+}
+
+/** One section per list, all text built from server fields; `when` formats an ISO time in the business zone. */
+export function openItemSections(o: OpenItems, when: (iso: string) => string): OpenItemSection[] {
+  const section = <T>(title: string, page: { total: number; items: T[] }, row: (x: T, i: number) => OpenItemRow): OpenItemSection => ({
+    title,
+    total: page.total,
+    rows: page.items.map(row),
+    more: page.total > page.items.length ? `Còn ${page.total - page.items.length} mục nữa, chưa hiện hết.` : undefined,
+  });
+  return [
+    section("Sự cố chưa đóng", o.incidents, (x) => ({
+      key: x.id,
+      text: `${x.code} - ${x.title} (mở ${when(x.opened_at)}): ${x.stage_label}`,
+      href: `/ops/incidents/${x.id}`,
+    })),
+    section("Thông báo thu hồi chưa được khách xác nhận", o.unacknowledged_notices, (x, i) => ({
+      key: `${x.incident_code}-${i}`,
+      text: `${x.incident_code}: ${x.delivery_point} (${x.customer_org}), gửi ${when(x.created_at)}`,
+    })),
+    section("Chuyến xe đang bị giữ", o.held_trucks, (x) => ({
+      key: x.code,
+      text: `${x.code} - ${x.delivery_point}, ${mealSlotLabel(x.meal_slot)} ngày ${x.service_date}`,
+    })),
+    section("Cảnh báo nhiệt độ đang mở", o.open_coldchain_alerts, (x) => ({
+      key: `${x.asset_code}-${x.opened_at}`,
+      text: `${x.asset_name} (${x.asset_code}): cao nhất ${x.max_temp_c} °C, từ ${when(x.opened_at)}`,
+    })),
+    section("Khiếu nại chưa gắn vào sự cố", o.open_complaints, (x) => ({
+      key: x.code,
+      text: `${x.code} - ${x.delivery_point}, nhận ${when(x.created_at)}, hạn xử lý ${when(x.sla_due_at)}${x.sla_breached ? " (quá hạn)" : ""}`,
+      late: x.sla_breached,
+    })),
+  ];
 }

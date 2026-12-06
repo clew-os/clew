@@ -1119,17 +1119,20 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/reports/shift-summary/draft": {
+    "/api/v1/reports/open-items": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * Open Items Now
+         * @description Current state, not tied to a day: each list is oldest first, capped, with its full count in `total`.
+         */
+        get: operations["open_items_now_api_v1_reports_open_items_get"];
         put?: never;
-        /** Shift Summary Draft Text */
-        post: operations["shift_summary_draft_text_api_v1_reports_shift_summary_draft_post"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1483,6 +1486,13 @@ export interface components {
             /** Open Incident Code */
             open_incident_code?: string | null;
         };
+        /** ColdChainAlertList */
+        ColdChainAlertList: {
+            /** Total */
+            total: number;
+            /** Items */
+            items: components["schemas"]["OpenColdChainAlert"][];
+        };
         /**
          * ComplaintChannel
          * @enum {string}
@@ -1513,6 +1523,13 @@ export interface components {
              * @default
              */
             description: string;
+        };
+        /** ComplaintList */
+        ComplaintList: {
+            /** Total */
+            total: number;
+            /** Items */
+            items: components["schemas"]["OpenComplaint"][];
         };
         /**
          * ComplaintOut
@@ -1800,6 +1817,27 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /** HeldTruck */
+        HeldTruck: {
+            /** Code */
+            code: string;
+            /**
+             * Service Date
+             * Format: date
+             */
+            service_date: string;
+            /** Meal Slot */
+            meal_slot: string;
+            /** Delivery Point */
+            delivery_point: string;
+        };
+        /** HeldTruckList */
+        HeldTruckList: {
+            /** Total */
+            total: number;
+            /** Items */
+            items: components["schemas"]["HeldTruck"][];
+        };
         /** IncidentDetailOut */
         IncidentDetailOut: {
             /**
@@ -1869,6 +1907,13 @@ export interface components {
              * @default []
              */
             complaint_ids: string[];
+        };
+        /** IncidentList */
+        IncidentList: {
+            /** Total */
+            total: number;
+            /** Items */
+            items: components["schemas"]["OpenIncident"][];
         };
         /** IncidentOut */
         IncidentOut: {
@@ -2182,6 +2227,13 @@ export interface components {
             /** Text */
             text: string;
         };
+        /** NoticeList */
+        NoticeList: {
+            /** Total */
+            total: number;
+            /** Items */
+            items: components["schemas"]["OpenNotice"][];
+        };
         /** NoticeOut */
         NoticeOut: {
             /**
@@ -2217,6 +2269,82 @@ export interface components {
             /** Acknowledged By */
             acknowledged_by: string | null;
             kitchen_message?: components["schemas"]["KitchenMessageOut"] | null;
+        };
+        /** OpenColdChainAlert */
+        OpenColdChainAlert: {
+            /** Asset Name */
+            asset_name: string;
+            /** Asset Code */
+            asset_code: string;
+            /**
+             * Opened At
+             * Format: date-time
+             */
+            opened_at: string;
+            /** Max Temp C */
+            max_temp_c: string;
+        };
+        /** OpenComplaint */
+        OpenComplaint: {
+            /** Code */
+            code: string;
+            /** Delivery Point */
+            delivery_point: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Sla Due At
+             * Format: date-time
+             */
+            sla_due_at: string;
+            /** Sla Breached */
+            sla_breached: boolean;
+        };
+        /** OpenIncident */
+        OpenIncident: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Code */
+            code: string;
+            /** Title */
+            title: string;
+            /**
+             * Opened At
+             * Format: date-time
+             */
+            opened_at: string;
+            /** Stage */
+            stage: string;
+            /** Stage Label */
+            stage_label: string;
+        };
+        /** OpenItemsOut */
+        OpenItemsOut: {
+            incidents: components["schemas"]["IncidentList"];
+            unacknowledged_notices: components["schemas"]["NoticeList"];
+            held_trucks: components["schemas"]["HeldTruckList"];
+            open_coldchain_alerts: components["schemas"]["ColdChainAlertList"];
+            open_complaints: components["schemas"]["ComplaintList"];
+        };
+        /** OpenNotice */
+        OpenNotice: {
+            /** Incident Code */
+            incident_code: string;
+            /** Delivery Point */
+            delivery_point: string;
+            /** Customer Org */
+            customer_org: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
         /** OpenTaskOut */
         OpenTaskOut: {
@@ -2575,15 +2703,6 @@ export interface components {
             status: string;
             /** Discarded At */
             discarded_at: string | null;
-        };
-        /** ShiftDraftOut */
-        ShiftDraftOut: {
-            /** Text */
-            text: string;
-            /** Model */
-            model: string;
-            /** Ai Used */
-            ai_used: boolean;
         };
         /** ShiftSummaryOut */
         ShiftSummaryOut: {
@@ -4979,12 +5098,9 @@ export interface operations {
             };
         };
     };
-    shift_summary_draft_text_api_v1_reports_shift_summary_draft_post: {
+    open_items_now_api_v1_reports_open_items_get: {
         parameters: {
-            query?: {
-                /** @description Business date; default today */
-                date?: string | null;
-            };
+            query?: never;
             header?: never;
             path?: never;
             cookie?: never;
@@ -4997,16 +5113,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ShiftDraftOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["OpenItemsOut"];
                 };
             };
         };

@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: The Clew Authors
 # SPDX-License-Identifier: Apache-2.0
-"""The three local-model helpers through the gateway. CI has no Ollama, so each must work without it:
-parse-text answers AI_UNAVAILABLE, the customer message and the shift summary fall back to code.
+"""The two in-request local-model helpers through the gateway. CI has no Ollama, so each must work without it:
+parse-text answers AI_UNAVAILABLE, the customer message falls back to code.
 
 If a developer's stack does answer from a model, the checks that only hold without one are skipped.
 """
@@ -36,31 +36,6 @@ def test_parse_text_is_only_for_cskh_and_qa(user):
 
 def test_parse_text_rejects_empty_text():
     assert call("POST", "/complaints/parse-text", "cskh-thu", json={"text": ""}).status_code == 422
-
-
-@pytest.mark.parametrize("user", ["director-nam", "qa-lan", "approver-ha"])
-def test_shift_summary_facts_and_template_draft(user):
-    facts = ok(call("GET", "/reports/shift-summary", user))
-    counts = [v for k, v in facts.items() if k not in ("date", "blocks") and isinstance(v, int)]
-    assert counts and all(v >= 0 for v in counts)
-    assert facts["blocks_total"] == sum(b["count"] for b in facts["blocks"])
-    assert all(b["label"] for b in facts["blocks"])
-    draft = ok(call("POST", "/reports/shift-summary/draft", user, params={"date": facts["date"]}))
-    assert draft["text"] and draft["ai_used"] == (draft["model"] != "template")
-    if draft["model"] == "template":  # the template states the numbers code computed
-        assert f"{facts['receipts']} phiếu nhận" in draft["text"]
-
-
-@pytest.mark.parametrize("user", ["chef-hung", "cskh-thu", "driver-tuan", "procurement-mai", "truong-a"])
-def test_shift_summary_is_only_for_director_qa_approver(user):
-    assert call("GET", "/reports/shift-summary", user).status_code == 403
-    assert call("POST", "/reports/shift-summary/draft", user).status_code == 403
-
-
-def test_shift_summary_rejects_a_bad_date():
-    assert call("GET", "/reports/shift-summary", "director-nam", params={"date": "not-a-date"}).status_code == 422
-    for far in ("0001-01-01", "9999-12-31"):  # parsed fine, but outside any business day bounds
-        assert call("GET", "/reports/shift-summary", "director-nam", params={"date": far}).status_code == 422
 
 
 def test_customer_message_roles():
