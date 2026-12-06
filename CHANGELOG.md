@@ -11,6 +11,46 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+Fixes and additions after the v1.0.3 submission, found by walking the whole demo in the app.
+
+### Fixed
+- Numbers read the Vietnamese way: "10,4 kg" and "82 °C" instead of "10.400 kg" and "82.0 °C"
+  (which read as thousands). The Mẫu 2 PDF says "Bữa trưa" and counts a broth in kg.
+- A truck can no longer carry more portions than the batch has left (`P3_PORTIONS_EXCEEDED`); the
+  add form shows and pre-fills what is left.
+- Only intermediates (e.g. the broth) can go into another batch (`P2_INPUT_NOT_INTERMEDIATE`);
+  before, 5000 kg could be taken from a batch of rice.
+- Mẫu 3 with "Đúng thực đơn" or "Cảm quan đạt" unticked no longer counts as done
+  (`P3_FORM3_FAILED`); the latest check decides and can be recorded again.
+- A delivery that fails the sensory check is refused (`P1_SENSORY_FAILED`).
+- Receipt, lot and complaint codes use Vietnam time instead of UTC.
+- Held trucks no longer offer "Thêm mẻ lên xe" or "Ghi Mẫu 3", which the server always refused.
+- Finishing a batch needs more than 0 portions or kg. Starting a batch, creating a truck and storing
+  a sample now say which code was created.
+- Trace: "suất đã tới khách" counts only trucks that left (it counted held ones too), disposed
+  trucks are no longer counted as held, and statuses are in Vietnamese.
+- Customer portal: a held truck reads "Không giao - đang giữ tại bếp" and a disposed one
+  "Không giao - đã hủy tại bếp" on every page, so nobody waits for food that will not come.
+- The same complaints can no longer end up in two incidents (`COMPLAINT_NOT_OPEN`).
+- Complaint photos are shown (incident page, complaint list, portal); before they were stored but
+  never displayed.
+- Dates in Vietnamese text use DD/MM/YYYY; "Soạn lại bản nháp" asks before replacing an edited draft.
+
+### Added
+- Cooking: "Gỡ" removes a wrong input line from a batch that is still cooking (not when anything
+  upstream is locked), and "Hủy mẻ (bắt đầu nhầm)" cancels a batch with no inputs. Both audited.
+  New API: `DELETE /batches/{id}/inputs/{input_id}`, `POST /batches/{id}/cancel`.
+- Incidents: open one from a single complaint ("Mở sự cố" on the complaint row), attach new
+  complaints to an open incident instead of opening another (`POST /incidents/{id}/complaints`),
+  and see suspect batches from the incident's own complaints at any time
+  (`GET /incidents/{id}/suspects`), not only within the 48 h cluster window.
+- Locking suspects asks for confirmation and says that locks lift only by a two-person close.
+- The approver can reject a close request with a note ("Từ chối").
+
+### Changed
+- An incident can only be closed after its report is approved (`P5_REPORT_NOT_APPROVED`); the close
+  card sits below the report card, and the report states the time it describes.
+
 ## [1.0.3] - 2026-12-06
 
 Clearer wording in the web app, setup steps for Windows, and fixes found by walking a whole

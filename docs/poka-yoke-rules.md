@@ -56,6 +56,7 @@ Defaults are the seed values (`services/api/app/seed/master-data.yaml`).
 | `P1_SUPPLIER_BLOCKED` | Supplier is blocked, or locked by an open incident |
 | `P1_SUPPLIER_CERT_EXPIRED` | No food-safety certificate valid today |
 | `P1_TEMP_OUT_OF_RANGE` | A chilled/frozen line is above its limit, or has no temperature |
+| `P1_SENSORY_FAILED` | The sensory check (colour, smell, packaging) was not passed: the goods go back to the supplier |
 | `P1_SUPPLIER_CERT_EXPIRING` | *Warning*: certificate expires within `cert_warn_days` |
 
 ### P2 — Cooking (Mẫu 2)
@@ -67,6 +68,7 @@ Defaults are the seed values (`services/api/app/seed/master-data.yaml`).
 | `P2_INPUT_LOCKED` | An input, or anything upstream of the batch, is locked by an incident; also when the lineage cannot be walked (fail closed) |
 | `P2_LOT_QTY_EXCEEDED` | An input takes more from a lot than is left of it (received minus what other inputs already used) |
 | `P2_INTERMEDIATE_QTY_EXCEEDED` | Same for an intermediate batch (a dish with `portion_size_g: 0`, e.g. a broth, produced in kg) |
+| `P2_INPUT_NOT_INTERMEDIATE` | The source batch is a dish served in portions; only intermediates go into other batches |
 
 An input batch (e.g. a broth) must be another finished batch cooked for the
 same service day, otherwise `409`: cooked food is not carried over to another day.
@@ -77,6 +79,8 @@ same service day, otherwise `409`: cooked food is not carried over to another da
 | `P3_MISSING_FORM_1` | A lot behind a batch lacks an accepted receiving with documents |
 | `P3_MISSING_FORM_2` | A batch on the truck is not finished |
 | `P3_MISSING_FORM_3` | No portion check (Mẫu 3) for a batch on this shipment |
+| `P3_FORM3_FAILED` | The latest Mẫu 3 for that batch on this shipment has "Đúng thực đơn" or "Cảm quan đạt" unticked; record a new one |
+| `P3_PORTIONS_EXCEEDED` | Adding a batch to a truck asks for more portions than the batch has left (produced minus what is on any truck, whatever its status) |
 | `P3_DISH_NOT_IN_MENU` | The dish is not on that customer's menu for that meal; an intermediate (`portion_size_g: 0`) is refused when it is put on a truck |
 | `P3_HOLD_TIME_EXCEEDED` | Cooked more than `dispatch_hold_max_min` ago |
 | `P3_SAMPLE_MISSING` | Meal of `sample_required_min_portions`+ portions without a retained sample |
@@ -99,8 +103,8 @@ not change what the customer must do: the recall notice keeps the `hold`
 action and needs no new acknowledgement. Plan a new shipment with freshly
 cooked food instead. A disposed shipment lists `P3_SHIPMENT_DISPOSED` in its
 `blockers`, takes no Mẫu 3 (`POST /portion-checks` is refused with the same
-code), and the customer portal shows "Đã hủy - không giao" (the meal will not
-arrive).
+code), and the customer portal shows "Không giao - đã hủy tại bếp" (a held one shows "Không giao - đang
+giữ tại bếp"; either way the meal will not arrive).
 
 Disposal stays allowed while the incident is still open. The legal evidence is
 the retained sample (P4, kept 24 h), not the held food: if the health authority
@@ -121,8 +125,11 @@ dispatch screen can explain what is missing before anyone presses the button.
 | Code | Blocks when |
 |---|---|
 | `P5_SAME_PERSON` | The approver is the person who requested the close (`422`) |
+| `P5_REPORT_NOT_APPROVED` | A close is requested before the incident report is approved (`422`) |
 
-Requesting a close needs `qa`; approving or rejecting needs `approver`. These
+So the order is: draft and approve the report (it states the time it describes), then request
+the close. Requesting a close needs `qa`; approving or rejecting needs `approver`, and a rejection
+needs a note, which the QA sees before asking again. These
 state conflicts are `409`, not rule violations: `CLOSE_REQUEST_PENDING` (a
 request is already open), `INCIDENT_CLOSED`, and `CONFLICT` (request already decided).
 
@@ -138,6 +145,7 @@ and 12 for the factory in the demo) or from `COMPLAINT_SLA_OVERRIDE_MINUTES`.
 |---|---|
 | Receiving | `procurement`, `qa` |
 | Start batch, add input, finish | `chef` |
+| Remove an input from a batch still cooking (not when it or anything upstream is locked); cancel a batch started by mistake (no inputs left) | `chef` |
 | Store sample | `chef`, `qa` |
 | Discard sample | `qa` |
 | Portion check (Mẫu 3) | `qa`, `chef` |
@@ -146,7 +154,8 @@ and 12 for the factory in the demo) or from `COMPLAINT_SLA_OVERRIDE_MINUTES`.
 | Add batch to shipment; take it off again before the truck leaves (not when held) | `chef` |
 | Record disposal of a held shipment | `qa` |
 | Complaint intake (internal channel) | `cskh`, `qa` |
-| Open incident, confirm suspects (lock), request close | `qa` |
+| Open incident (from a cluster card or from one complaint), attach open complaints to it, confirm suspects (lock), request close | `qa` |
+| Suspect candidates of an incident | `qa`, `approver` |
 | Incident report: draft, edit, approve | `qa` |
 | Approve or reject close request | `approver` |
 | Cold-chain alert: acknowledge | `qa` |
