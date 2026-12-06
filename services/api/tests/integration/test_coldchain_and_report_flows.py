@@ -75,6 +75,7 @@ def test_report_draft_is_edited_and_approved_once():
         seconds=float(os.environ.get("LLM_TIMEOUT_S", "30")) + 15,
     )
     assert drafted["report_model"]
+    assert "Tình trạng tính đến" in drafted["report_draft"]  # the report says which moment it describes
     if drafted["report_model"] == "template":  # no local LLM in CI: the deterministic template
         assert "1. Tóm tắt" in drafted["report_draft"]
 

@@ -11,6 +11,8 @@ export interface SuspectCandidate {
 
 const LOCKABLE = new Set<string>(["batch", "lot", "supplier"]);
 
+export const candidateKey = (c: Pick<SuspectCandidate, "type" | "id">): string => `${c.type}:${c.id}`;
+
 /** The batch complained about first, then everything upstream of it that can be locked. */
 export function candidateNodes(suggestion: ClusterSuggestion): SuspectCandidate[] {
   const seen = new Set<string>([suggestion.batch_id]);
@@ -25,22 +27,26 @@ export function candidateNodes(suggestion: ClusterSuggestion): SuspectCandidate[
   return candidates;
 }
 
-/** The suggestion sharing the most complaints with an incident (undefined when none overlap). */
-export function suggestionForComplaints(
-  suggestions: ClusterSuggestion[],
-  complaintIds: readonly string[],
-): ClusterSuggestion | undefined {
-  const mine = new Set(complaintIds);
-  let best: ClusterSuggestion | undefined;
-  let bestOverlap = 0;
-  for (const s of suggestions) {
-    const overlap = s.complaint_ids.filter((id) => mine.has(id)).length;
-    if (overlap > bestOverlap) {
-      best = s;
-      bestOverlap = overlap;
+/**
+ * Candidates of every suspect batch of an incident (already ordered by complaints/points), each batch
+ * followed by what is upstream of it. A node shared by several batches (a supplier) is listed once.
+ */
+export function candidatesFromSuspects(suspects: readonly ClusterSuggestion[]): SuspectCandidate[] {
+  const seen = new Set<string>();
+  const all: SuspectCandidate[] = [];
+  for (const suspect of suspects) {
+    for (const candidate of candidateNodes(suspect)) {
+      if (seen.has(candidateKey(candidate))) continue;
+      seen.add(candidateKey(candidate));
+      all.push(candidate);
     }
   }
-  return best;
+  return all;
+}
+
+/** What QA ticked, in list order (the confirm step shows exactly these). */
+export function pickedCandidates(candidates: readonly SuspectCandidate[], picked: ReadonlySet<string>): SuspectCandidate[] {
+  return candidates.filter((c) => picked.has(candidateKey(c)));
 }
 
 /** Complaints of a suggestion that are not yet attached to an incident. */

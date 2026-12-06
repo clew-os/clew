@@ -639,6 +639,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/incidents/{incident_id}/suspects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Incident Suspects
+         * @description Batches on the shipments the incident's own complaints are about, with their upstream.
+         */
+        get: operations["incident_suspects_api_v1_incidents__incident_id__suspects_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/incidents/{incident_id}/complaints": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Attach Complaints */
+        post: operations["attach_complaints_api_v1_incidents__incident_id__complaints_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/incidents/{incident_id}/confirm-suspects": {
         parameters: {
             query?: never;
@@ -1112,6 +1149,11 @@ export interface components {
             /** Max C */
             max_c: string | null;
         };
+        /** AttachComplaintsIn */
+        AttachComplaintsIn: {
+            /** Complaint Ids */
+            complaint_ids: string[];
+        };
         /** BatchFinishIn */
         BatchFinishIn: {
             /** Core Temp C */
@@ -1270,6 +1312,8 @@ export interface components {
             decided_by: string | null;
             /** Decided At */
             decided_at: string | null;
+            /** Decision Note */
+            decision_note?: string | null;
         };
         /** ClusterSuggestion */
         ClusterSuggestion: {
@@ -1295,6 +1339,13 @@ export interface components {
             upstream: {
                 [key: string]: unknown;
             }[];
+            /**
+             * Open Incident Id
+             * @description Not-closed incident that already holds some of them
+             */
+            open_incident_id?: string | null;
+            /** Open Incident Code */
+            open_incident_code?: string | null;
         };
         /**
          * ComplaintChannel
@@ -1375,6 +1426,11 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /**
+             * File Ids
+             * @description Photos sent with the complaint
+             */
+            file_ids?: string[];
         };
         /**
          * ComplaintStatus
@@ -2193,6 +2249,14 @@ export interface components {
             received_at: string;
             /** Lots */
             lots: components["schemas"]["LotOut"][];
+        };
+        /**
+         * RejectCloseIn
+         * @description Rejecting needs a reason the requester can act on.
+         */
+        RejectCloseIn: {
+            /** Note */
+            note: string;
         };
         /** ReportIn */
         ReportIn: {
@@ -3718,6 +3782,72 @@ export interface operations {
             };
         };
     };
+    incident_suspects_api_v1_incidents__incident_id__suspects_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                incident_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClusterSuggestion"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    attach_complaints_api_v1_incidents__incident_id__complaints_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                incident_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AttachComplaintsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IncidentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     confirm_suspects_api_v1_incidents__incident_id__confirm_suspects_post: {
         parameters: {
             query?: never;
@@ -3830,7 +3960,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CloseRequestIn"];
+                "application/json": components["schemas"]["RejectCloseIn"];
             };
         };
         responses: {

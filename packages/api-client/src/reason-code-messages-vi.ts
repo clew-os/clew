@@ -65,6 +65,10 @@ export const REASON_CODE_MESSAGES_VI: Readonly<Record<string, string>> = {
   P5_SAME_PERSON: "Người đề nghị đóng sự cố không được tự phê duyệt. Cần một người khác xác nhận.",
   INCIDENT_CLOSED: "Sự cố đã được đóng, không thể thao tác thêm.",
   CLOSE_REQUEST_PENDING: "Đã có đề nghị đóng sự cố đang chờ phê duyệt.",
+  P5_REPORT_NOT_APPROVED:
+    "Chưa phê duyệt báo cáo sự cố. Soạn bản nháp, kiểm tra rồi phê duyệt báo cáo trước, sau đó mới đề nghị đóng sự cố.",
+  COMPLAINT_NOT_OPEN:
+    "Có phản ánh đã được gắn vào một sự cố khác hoặc đã xử lý xong. Tải lại danh sách rồi chọn lại.",
 
   // Tệp tải lên
   FILE_TOO_LARGE: "Tệp quá lớn. Chọn tệp nhỏ hơn.",

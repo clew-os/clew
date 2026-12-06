@@ -12,6 +12,7 @@ import pytest
 
 from app.core.business_time import service_date
 from tests.integration.gateway_tokens import GATEWAY, auth, user_token
+from tests.integration.recall_scene import approve_report
 
 pytestmark = pytest.mark.integration
 PNG = b"\x89PNG\r\n\x1a\n" + b"\x00\x00\x00\rIHDR" + b"\x00" * 24
@@ -118,6 +119,7 @@ def lock_lot(lot_id: str, title: str) -> tuple[str, dict]:
 
 
 def close(incident_id: str) -> None:
+    approve_report(incident_id)
     request = ok(call("POST", f"/incidents/{incident_id}/close-requests", "qa-lan", json={}), 201)
     ok(call("POST", f"/close-requests/{request['id']}/approve", "approver-ha"))
 

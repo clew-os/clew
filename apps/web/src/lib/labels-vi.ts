@@ -95,8 +95,28 @@ export const AUDIT_FAILURE_REASONS_VI: Readonly<Record<string, string>> = {
 export const PORTAL_SHIPMENT_STATUS_LABELS_VI: Readonly<Record<string, string>> = {
   planned: "Đang chuẩn bị",
   ready: "Sẵn sàng giao",
-  held: "Tạm giữ để kiểm tra an toàn",
+  held: "Không giao - đang giữ tại bếp",
   dispatched: "Đã xuất xe",
   delivered: "Đã giao",
-  disposed: "Đã hủy - không giao",
+  disposed: "Không giao - đã hủy tại bếp",
+};
+
+/**
+ * Badge text of a truck in a recall notice. Recalled food is already out; anything else never leaves the
+ * kitchen, so it reads like the deliveries page for the same status (a truck not yet held reads as held).
+ */
+export function portalNoticeLabel(action: string, status?: string | null): string {
+  if (action === "recall") return "Thu hồi - không sử dụng";
+  return PORTAL_SHIPMENT_STATUS_LABELS_VI[status === "disposed" ? "disposed" : "held"] ?? "Không giao";
+}
+
+export const LOT_STATUS_LABELS_VI: Readonly<Record<string, string>> = {
+  in_stock: "Còn trong kho",
+  used_up: "Đã dùng hết",
+  discarded: "Đã hủy",
+};
+
+export const SUPPLIER_STATUS_LABELS_VI: Readonly<Record<string, string>> = {
+  active: "Đang hoạt động",
+  blocked: "Đang bị chặn",
 };

@@ -150,6 +150,8 @@ export interface NoticeShipment {
   meal_slot: string;
   /** hold = not yet gone, keep it; recall = already dispatched/delivered, take it back. */
   action: "hold" | "recall";
+  /** The truck's status now (held, disposed, dispatched, ...); the stored notice text does not change with it. */
+  status?: string | null;
   items: { dish: string; batch: string; portions: number }[];
 }
 

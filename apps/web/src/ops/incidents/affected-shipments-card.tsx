@@ -3,6 +3,7 @@
 import type { IncidentDetail } from "@clew/api-client";
 import { Badge, Card } from "../../components/ui-primitives";
 import { useBusinessClock } from "../../layout/business-clock";
+import { formatServiceDate } from "../../lib/format-date-vi";
 import { SHIPMENT_STATUS_LABELS_VI, mealSlotLabel } from "../../lib/labels-vi";
 
 /** held = stopped before leaving (amber); dispatched/delivered = already out, must be recalled (red). */
@@ -15,7 +16,8 @@ function ShipmentState({ status }: { status: string }) {
 
 export function AffectedShipmentsCard({ incident }: { incident: IncidentDetail }) {
   const clock = useBusinessClock();
-  const held = incident.shipments.filter((s) => s.status === "held" || s.status === "disposed").length;
+  const held = incident.shipments.filter((s) => s.status === "held").length;
+  const disposed = incident.shipments.filter((s) => s.status === "disposed").length;
   const recall = incident.shipments.filter((s) => s.status === "dispatched" || s.status === "delivered").length;
 
   return (
@@ -25,13 +27,13 @@ export function AffectedShipmentsCard({ incident }: { incident: IncidentDetail }
       ) : (
         <>
           <p className="mb-3 text-lg">
-            <strong>{held}</strong> chuyến đang bị giữ, <strong className={recall ? "text-red-800" : ""}>{recall}</strong> chuyến cần thu hồi.
+            <strong>{held}</strong> chuyến đang bị giữ, <strong>{disposed}</strong> chuyến đã hủy tại bếp, <strong className={recall ? "text-red-800" : ""}>{recall}</strong> chuyến cần thu hồi.
           </p>
           <ul className="divide-y divide-slate-200">
             {incident.shipments.map((s) => (
               <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-lg">
                 <span>
-                  <span className="font-mono font-semibold">{s.code}</span> - {s.delivery_point} ({s.service_date}, {mealSlotLabel(s.meal_slot).toLowerCase()})
+                  <span className="font-mono font-semibold">{s.code}</span> - {s.delivery_point} ({formatServiceDate(s.service_date)}, {mealSlotLabel(s.meal_slot).toLowerCase()})
                 </span>
                 <ShipmentState status={s.status} />
               </li>

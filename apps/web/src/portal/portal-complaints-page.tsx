@@ -1,10 +1,12 @@
 // SPDX-FileCopyrightText: The Clew Authors
 // SPDX-License-Identifier: Apache-2.0
 import { usePortalComplaints, usePortalPoints } from "../api/portal-api";
+import { ComplaintPhotos } from "../components/complaint-photos";
 import { QueryBoundary } from "../components/query-boundary";
 import { SlaCountdown } from "../components/sla-countdown";
 import { Badge, Card, PageTitle } from "../components/ui-primitives";
 import { useBusinessClock } from "../layout/business-clock";
+import { formatServiceDate } from "../lib/format-date-vi";
 import { COMPLAINT_STATUS_LABELS_VI, mealSlotLabel } from "../lib/labels-vi";
 import { PortalComplaintForm } from "./portal-complaint-form";
 
@@ -42,9 +44,10 @@ export function PortalComplaintsPage() {
                         </Badge>
                       </p>
                       <p className="text-base text-slate-700">
-                        {c.service_date}, {mealSlotLabel(c.meal_slot).toLowerCase()} - gửi lúc {clock.dateTime(c.created_at)}
+                        {formatServiceDate(c.service_date)}, {mealSlotLabel(c.meal_slot).toLowerCase()} - gửi lúc {clock.dateTime(c.created_at)}
                       </p>
                       {c.description && <p className="text-lg">{c.description}</p>}
+                      <ComplaintPhotos area="portal" fileIds={c.file_ids ?? []} />
                       <SlaCountdown complaint={c} offsetMs={data.offsetMs} />
                     </li>
                   ))}

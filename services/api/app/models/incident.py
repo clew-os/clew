@@ -141,6 +141,7 @@ class IncidentCloseRequest(UuidPrimaryKey, Base):
     status: Mapped[str] = mapped_column(String(20), default=CloseRequestStatus.PENDING)
     decided_by: Mapped[str | None] = mapped_column(String(100))
     decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    decision_note: Mapped[str | None] = mapped_column(Text)  # why the approver rejected the request
 
 
 class RecallNotice(UuidPrimaryKey, Base):

@@ -5,6 +5,7 @@ import { Link } from "react-router";
 import { usePortalDeliveries } from "../api/portal-api";
 import { QueryBoundary } from "../components/query-boundary";
 import { Badge, Card, PageTitle } from "../components/ui-primitives";
+import { formatServiceDate } from "../lib/format-date-vi";
 import { PORTAL_SHIPMENT_STATUS_LABELS_VI, mealSlotLabel } from "../lib/labels-vi";
 
 function DeliveryCard({ delivery }: { delivery: PortalDelivery }) {
@@ -14,7 +15,7 @@ function DeliveryCard({ delivery }: { delivery: PortalDelivery }) {
     <Card
       title={
         <>
-          {delivery.service_date} - {mealSlotLabel(delivery.meal_slot)}
+          {formatServiceDate(delivery.service_date)} - {mealSlotLabel(delivery.meal_slot)}
         </>
       }
       actions={<Badge tone={tone}>{PORTAL_SHIPMENT_STATUS_LABELS_VI[delivery.status] ?? delivery.status}</Badge>}

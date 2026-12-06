@@ -13,6 +13,7 @@ from app.core.database import DbSession, get_or_404
 from app.models.enums import ComplaintStatus
 from app.models.incident import Complaint, Incident
 from app.schemas.incident import (
+    AttachComplaintsIn,
     CloseRequestIn,
     CloseRequestOut,
     ClusterSuggestion,
@@ -23,6 +24,7 @@ from app.schemas.incident import (
     IncidentIn,
     IncidentOut,
     LockResultOut,
+    RejectCloseIn,
 )
 from app.services import complaint_service, incident_service
 from app.services.incident_view import incident_detail
@@ -32,6 +34,7 @@ router = internal_router(prefix="/api/v1", tags=["incidents"])
 INTAKE = [Depends(require_any_role({"cskh", "qa"}))]
 QA = [Depends(require_any_role({"qa"}))]
 APPROVER = [Depends(require_any_role({"approver"}))]
+QA_OR_APPROVER = [Depends(require_any_role({"qa", "approver"}))]
 
 
 @router.post("/complaints", response_model=ComplaintOut, status_code=201, dependencies=INTAKE)
@@ -69,6 +72,18 @@ def get_incident(incident_id: uuid.UUID, session: DbSession):
     return incident_detail(session, get_or_404(session, Incident, incident_id, "incident"))
 
 
+@router.get("/incidents/{incident_id}/suspects", response_model=list[ClusterSuggestion], dependencies=QA_OR_APPROVER)
+def incident_suspects(incident_id: uuid.UUID, session: DbSession):
+    """Batches on the shipments the incident's own complaints are about, with their upstream."""
+    get_or_404(session, Incident, incident_id, "incident")
+    return complaint_service.incident_suspects(session, incident_id)
+
+
+@router.post("/incidents/{incident_id}/complaints", response_model=IncidentOut, dependencies=QA)
+def attach_complaints(incident_id: uuid.UUID, req: AttachComplaintsIn, session: DbSession, principal: CurrentPrincipal):
+    return incident_service.attach_complaints(session, principal, incident_id, req.complaint_ids)
+
+
 @router.post("/incidents/{incident_id}/confirm-suspects", response_model=LockResultOut, dependencies=QA)
 def confirm_suspects(incident_id: uuid.UUID, req: ConfirmSuspectsIn, session: DbSession, principal: CurrentPrincipal):
     incident, result = incident_service.confirm_suspects(session, principal, incident_id, req)
@@ -97,5 +112,5 @@ def approve_close(request_id: uuid.UUID, session: DbSession, principal: CurrentP
 
 
 @router.post("/close-requests/{request_id}/reject", response_model=CloseRequestOut, dependencies=APPROVER)
-def reject_close(request_id: uuid.UUID, req: CloseRequestIn, session: DbSession, principal: CurrentPrincipal):
+def reject_close(request_id: uuid.UUID, req: RejectCloseIn, session: DbSession, principal: CurrentPrincipal):
     return incident_service.reject_close(session, principal, request_id, req.note)

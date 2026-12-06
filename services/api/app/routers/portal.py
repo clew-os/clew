@@ -92,9 +92,10 @@ def create_complaint(req: PortalComplaintIn, session: DbSession, principal: Curr
 
 @router.get("/notices", response_model=list[NoticeOut])
 def list_notices(session: DbSession, principal: CurrentPrincipal):
-    return portal_queries.notices(session, org_scope(principal))
+    return portal_queries.with_live_status(session, portal_queries.notices(session, org_scope(principal)))
 
 
 @router.post("/notices/{notice_id}/acknowledge", response_model=NoticeOut)
 def acknowledge(notice_id: uuid.UUID, session: DbSession, principal: CurrentPrincipal):
-    return portal_queries.acknowledge_notice(session, principal, org_scope(principal), notice_id)
+    notice = portal_queries.acknowledge_notice(session, principal, org_scope(principal), notice_id)
+    return portal_queries.with_live_status(session, [notice])[0]

@@ -35,6 +35,7 @@ export function IncidentReportPanel({ incident, onPoll }: { incident: IncidentDe
   const [text, setText] = useState(incident.report_draft ?? "");
   const [dirty, setDirty] = useState(false);
   const [waiting, setWaiting] = useState<{ baseline: string | null; since: number }>();
+  const [confirmRedraft, setConfirmRedraft] = useState(false);
 
   // A fresh draft from the server replaces the editor text unless QA is in the middle of editing.
   useEffect(() => {
@@ -49,6 +50,16 @@ export function IncidentReportPanel({ incident, onPoll }: { incident: IncidentDe
     if (arrived || expired) setWaiting(undefined);
   }, [waiting, incident.report_draft, incident.server_now]);
   useEffect(() => onPoll(waiting ? 2_000 : undefined), [waiting, onPoll]);
+
+  function startDraft() {
+    draft.mutate(incident.id, {
+      onSuccess: () => {
+        setConfirmRedraft(false);
+        setDirty(false);
+        setWaiting({ baseline: incident.report_draft ?? null, since: Date.now() });
+      },
+    });
+  }
 
   if (incident.report_final !== null && incident.report_final !== undefined) {
     return (
@@ -66,14 +77,26 @@ export function IncidentReportPanel({ incident, onPoll }: { incident: IncidentDe
     <Card title="Báo cáo sự cố" actions={<DraftOrigin model={incident.report_draft ? incident.report_model : null} />}>
       {mayEdit && (
         <div className="mb-3 flex flex-wrap items-center gap-3">
-          <Button
-            variant="secondary"
-            busy={draft.isPending}
-            disabled={waiting !== undefined}
-            onClick={() => draft.mutate(incident.id, { onSuccess: () => { setDirty(false); setWaiting({ baseline: incident.report_draft ?? null, since: Date.now() }); } })}
-          >
-            {incident.report_draft ? "Soạn lại bản nháp" : "Soạn bản nháp"}
-          </Button>
+          {confirmRedraft ? (
+            <>
+              <span className="text-lg font-semibold text-red-800">Bản nháp mới sẽ thay thế nội dung hiện tại, kể cả phần bạn đã sửa.</span>
+              <Button variant="danger" busy={draft.isPending} onClick={startDraft}>
+                Soạn lại
+              </Button>
+              <Button variant="secondary" onClick={() => setConfirmRedraft(false)}>
+                Giữ bản hiện tại
+              </Button>
+            </>
+          ) : (
+            <Button
+              variant="secondary"
+              busy={draft.isPending}
+              disabled={waiting !== undefined}
+              onClick={() => (incident.report_draft ? setConfirmRedraft(true) : startDraft())}
+            >
+              {incident.report_draft ? "Soạn lại bản nháp" : "Soạn bản nháp"}
+            </Button>
+          )}
           {waiting && <span role="status" className="text-lg text-slate-700">Đang soạn bản nháp...</span>}
         </div>
       )}

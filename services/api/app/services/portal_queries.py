@@ -116,6 +116,32 @@ def notices(session: Session, scope: OrgScope) -> list[RecallNotice]:
     ).all()
 
 
+def with_live_status(session: Session, notices: list[RecallNotice]) -> list[dict]:
+    """Notice rows as dicts whose shipments carry the truck's status NOW (held, disposed, ...).
+
+    The stored content is left alone: a status change must not ask the customer to acknowledge again.
+    """
+    codes = {s["shipment"] for n in notices for s in n.content.get("shipments", [])}
+    status_by_code = dict(session.execute(select(Shipment.code, Shipment.status).where(Shipment.code.in_(codes))))
+    out = []
+    for n in notices:
+        shipments = [{**s, "status": status_by_code.get(s["shipment"])} for s in n.content.get("shipments", [])]
+        out.append(
+            {
+                "id": n.id,
+                "incident_id": n.incident_id,
+                "delivery_point_id": n.delivery_point_id,
+                "content": {**n.content, "shipments": shipments},
+                "audit_seq": n.audit_seq,
+                "audit_hash": n.audit_hash,
+                "created_at": n.created_at,
+                "acknowledged_at": n.acknowledged_at,
+                "acknowledged_by": n.acknowledged_by,
+            }
+        )
+    return out
+
+
 def acknowledge_notice(session: Session, principal: Principal, scope: OrgScope, notice_id: uuid.UUID):
     notice = session.get(RecallNotice, notice_id, with_for_update=True)
     if notice is None or notice.customer_org_id not in _org_ids(session, scope):

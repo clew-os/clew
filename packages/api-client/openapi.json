@@ -2025,6 +2025,117 @@
         }
       }
     },
+    "/api/v1/incidents/{incident_id}/suspects": {
+      "get": {
+        "tags": [
+          "incidents"
+        ],
+        "summary": "Incident Suspects",
+        "description": "Batches on the shipments the incident's own complaints are about, with their upstream.",
+        "operationId": "incident_suspects_api_v1_incidents__incident_id__suspects_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "incident_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Incident Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ClusterSuggestion"
+                  },
+                  "title": "Response Incident Suspects Api V1 Incidents  Incident Id  Suspects Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/incidents/{incident_id}/complaints": {
+      "post": {
+        "tags": [
+          "incidents"
+        ],
+        "summary": "Attach Complaints",
+        "operationId": "attach_complaints_api_v1_incidents__incident_id__complaints_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "incident_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Incident Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AttachComplaintsIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncidentOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/incidents/{incident_id}/confirm-suspects": {
       "post": {
         "tags": [
@@ -2218,7 +2329,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CloseRequestIn"
+                "$ref": "#/components/schemas/RejectCloseIn"
               }
             }
           }
@@ -3286,6 +3397,25 @@
         ],
         "title": "AssetOut"
       },
+      "AttachComplaintsIn": {
+        "properties": {
+          "complaint_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Complaint Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "complaint_ids"
+        ],
+        "title": "AttachComplaintsIn"
+      },
       "BatchFinishIn": {
         "properties": {
           "core_temp_c": {
@@ -3716,6 +3846,17 @@
               }
             ],
             "title": "Decided At"
+          },
+          "decision_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decision Note"
           }
         },
         "type": "object",
@@ -3770,6 +3911,30 @@
             "type": "array",
             "title": "Upstream",
             "description": "Lots and intermediate batches behind this batch"
+          },
+          "open_incident_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Open Incident Id",
+            "description": "Not-closed incident that already holds some of them"
+          },
+          "open_incident_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Open Incident Code"
           }
         },
         "type": "object",
@@ -3897,6 +4062,15 @@
             "type": "string",
             "format": "date-time",
             "title": "Created At"
+          },
+          "file_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "File Ids",
+            "description": "Photos sent with the complaint"
           }
         },
         "type": "object",
@@ -6031,6 +6205,22 @@
           "lots"
         ],
         "title": "ReceivingOut"
+      },
+      "RejectCloseIn": {
+        "properties": {
+          "note": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "note"
+        ],
+        "title": "RejectCloseIn",
+        "description": "Rejecting needs a reason the requester can act on."
       },
       "ReportIn": {
         "properties": {

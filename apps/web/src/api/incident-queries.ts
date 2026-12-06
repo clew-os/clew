@@ -52,6 +52,18 @@ export const useIncident = (id: string, pollMs?: number) =>
     refetchInterval: pollMs ?? 15_000,
   });
 
+/** Batches on the shipments the incident's own complaints are about (no time window), with their upstream. */
+export const useIncidentSuspects = (incidentId: string, enabled: boolean) =>
+  useQuery({
+    queryKey: ["incident-suspects", incidentId],
+    enabled,
+    queryFn: async () =>
+      asShape<ClusterSuggestion[]>(
+        await unwrap(api.GET("/api/v1/incidents/{incident_id}/suspects", { params: { path: { incident_id: incidentId } } })),
+      ),
+    staleTime: 5_000,
+  });
+
 export interface LineageParams {
   type: LineageNodeType;
   ref: string;
